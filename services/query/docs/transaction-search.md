@@ -18,6 +18,7 @@ sequenceDiagram
     else by reference
         Q->>DB: reference index range scan, across all accounts
     end
+    Note over Q,DB: types come from the account index, not the entry rows: several entries on one account would repeat a posting
     Note over Q,DB: both newest occurrence first, after the cursor, one row more than the limit
     Note over Q,DB: ordered by occurrence, the field clients filter on: posting time is display only and ids are not ordered within a millisecond
     Note over Q,DB: cursor is the last item's occurrence time and id: pages stay stable while postings arrive
