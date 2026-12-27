@@ -5,6 +5,7 @@ import java.util.List;
 import tools.jackson.databind.node.ObjectNode;
 
 record ValidatedPosting(
+        String type,
         String referenceId,
         OffsetDateTime occurredAt,
         String description,

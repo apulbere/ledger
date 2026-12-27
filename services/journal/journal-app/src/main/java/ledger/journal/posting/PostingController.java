@@ -26,8 +26,8 @@ class PostingController {
         checkIdempotencyKey(idempotencyKey);
         ValidatedPosting posting = PostingValidator.validate(request);
         RecordedPosting recorded = repository.record(idempotencyKey, posting);
-        return new PostingResponse(recorded.id(), posting.referenceId(), recorded.occurredAt(), recorded.postedAt(),
-                posting.description(), posting.metadata(), posting.entries(), recorded.versions());
+        return new PostingResponse(recorded.id(), posting.type(), posting.referenceId(), recorded.occurredAt(),
+                recorded.postedAt(), posting.description(), posting.metadata(), posting.entries(), recorded.versions());
     }
 
     private static void checkIdempotencyKey(String key) {

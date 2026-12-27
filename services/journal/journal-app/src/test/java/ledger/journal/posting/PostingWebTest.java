@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class PostingWebTest {
 
     private static final String VALID = """
-            {"referenceId": "auth-1", "description": "card payment", "metadata": {"mcc": "5411"},
+            {"type": "CARD_CLEARING", "referenceId": "auth-1", "description": "card payment", "metadata": {"mcc": "5411"},
              "entries": [
                {"accountId": "%s", "bucket": "AVAILABLE", "direction": "DEBIT", "amount": 5000, "currency": "EUR"},
                {"accountId": "int_SETTLEMENT_VISA", "direction": "CREDIT", "amount": 5000, "currency": "EUR"}
@@ -53,6 +53,7 @@ class PostingWebTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.postedAt").value("2026-11-20T10:15:30Z"))
+                .andExpect(jsonPath("$.type").value("CARD_CLEARING"))
                 .andExpect(jsonPath("$.referenceId").value("auth-1"))
                 .andExpect(jsonPath("$.metadata.mcc").value("5411"))
                 .andExpect(jsonPath("$.entries[0].line").value(1))
@@ -70,7 +71,7 @@ class PostingWebTest {
                 new RecordedPosting(UUID.ofEpochMillis(now.toEpochMilli()), now, now, List.of()));
 
         send("key-1", """
-                {"entries": [
+                {"type": "SCHEME_SETTLEMENT", "entries": [
                   {"accountId": "int_BANK_NOSTRO_EUR", "direction": "DEBIT", "amount": 5000, "currency": "EUR"},
                   {"accountId": "int_SETTLEMENT_VISA", "direction": "CREDIT", "amount": 5000, "currency": "EUR"}
                 ]}
@@ -97,6 +98,7 @@ class PostingWebTest {
     // Text fields are never coerced from other JSON types: a number or boolean is a 400, not a later domain error.
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '\'', textBlock = """
+            "type": "CARD_CLEARING"              | "type": 1
             "referenceId": "auth-1"              | "referenceId": 1
             "description": "card payment"        | "description": true
             "accountId": "int_SETTLEMENT_VISA"   | "accountId": 42
@@ -130,7 +132,7 @@ class PostingWebTest {
 
     @Test
     void missingEntriesIsMalformed() throws Exception {
-        expectMalformed("{\"referenceId\": \"auth-1\"}");
+        expectMalformed("{\"type\": \"CARD_CLEARING\", \"referenceId\": \"auth-1\"}");
     }
 
     @Test

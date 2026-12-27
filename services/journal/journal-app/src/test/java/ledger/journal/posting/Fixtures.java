@@ -9,6 +9,8 @@ final class Fixtures {
     static final String CUS_B = "cus_01jcz8k2m4f7r9t3vbx5w6y8zb";
     static final String CUS_C = "cus_01jcz8k2m4f7r9t3vbx5w6y8zc";
 
+    static final String TYPE = "TEST_POSTING";
+
     private Fixtures() {
     }
 
@@ -21,6 +23,6 @@ final class Fixtures {
     }
 
     static PostingRequest posting(EntryRequest... entries) {
-        return new PostingRequest(null, null, null, null, List.of(entries));
+        return new PostingRequest(TYPE, null, null, null, null, List.of(entries));
     }
 }

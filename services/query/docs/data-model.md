@@ -13,6 +13,7 @@ erDiagram
         jsonb metadata
         jsonb entries "event text as is: the journal's REST shape, all accounts"
         jsonb versions
+        text type "null when the journal has none; a held posting never gets one by replay"
     }
     ACCOUNT_TRANSACTION {
         text account_id PK "customer and internal accounts"

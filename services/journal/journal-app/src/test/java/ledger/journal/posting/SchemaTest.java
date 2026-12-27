@@ -32,7 +32,8 @@ class SchemaTest {
                 Map.entry("description", "text:YES"),
                 Map.entry("metadata", "jsonb:YES"),
                 Map.entry("entries", "jsonb:NO"),
-                Map.entry("versions", "jsonb:NO"));
+                Map.entry("versions", "jsonb:NO"),
+                Map.entry("type", "text:YES"));
         assertThat(constraintColumns("transaction", "PRIMARY KEY")).containsExactly("id");
         assertThat(constraintColumns("transaction", "UNIQUE")).containsExactly("idempotency_key");
     }
@@ -55,8 +56,8 @@ class SchemaTest {
     void transactionRejectsUpdateAndDelete() {
         UUID id = UUID.ofEpochMillis(System.currentTimeMillis());
         jdbc.sql("""
-                INSERT INTO journal.transaction (id, idempotency_key, occurred_at, entries, versions)
-                VALUES (?, ?, now(), '[]', '[]')
+                INSERT INTO journal.transaction (id, idempotency_key, occurred_at, entries, versions, type)
+                VALUES (?, ?, now(), '[]', '[]', 'TEST_POSTING')
                 """).params(id, "schema-test-" + id).update();
 
         assertThatThrownBy(() -> jdbc.sql("UPDATE journal.transaction SET description = 'x' WHERE id = ?")
@@ -68,6 +69,18 @@ class SchemaTest {
                 .hasMessageContaining("append-only");
         assertThat(jdbc.sql("SELECT count(*) FROM journal.transaction WHERE id = ?").param(id)
                 .query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void newTransactionNeedsAType() {
+        UUID id = UUID.ofEpochMillis(System.currentTimeMillis());
+
+        assertThatThrownBy(() -> jdbc.sql("""
+                INSERT INTO journal.transaction (id, idempotency_key, occurred_at, entries, versions)
+                VALUES (?, ?, now(), '[]', '[]')
+                """).params(id, "schema-test-" + id).update())
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("transaction_type_required");
     }
 
     @Test

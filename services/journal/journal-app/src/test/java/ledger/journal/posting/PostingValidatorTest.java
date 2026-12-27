@@ -1,6 +1,7 @@
 package ledger.journal.posting;
 
 import static ledger.journal.posting.Fixtures.CUS_A;
+import static ledger.journal.posting.Fixtures.TYPE;
 import static ledger.journal.posting.Fixtures.credit;
 import static ledger.journal.posting.Fixtures.debit;
 import static ledger.journal.posting.Fixtures.posting;
@@ -97,7 +98,7 @@ class PostingValidatorTest {
     @Test
     void tooManyEntries() {
         EntryRequest entry = debit(CUS_A, "AVAILABLE", 1, "EUR");
-        PostingRequest request = new PostingRequest(null, null, null, null, Collections.nCopies(101, entry));
+        PostingRequest request = new PostingRequest(TYPE, null, null, null, null, Collections.nCopies(101, entry));
 
         assertProblem(reject(request), "TOO_MANY_ENTRIES", null);
     }
@@ -146,11 +147,11 @@ class PostingValidatorTest {
         List<EntryRequest> entries = List.of(
                 debit(CUS_A, "AVAILABLE", 5000, "EUR"), credit("int_SETTLEMENT_VISA", null, 5000, "EUR"));
 
-        assertThat(reject(new PostingRequest("r".repeat(129), null, null, null, entries)).code())
+        assertThat(reject(new PostingRequest(TYPE, "r".repeat(129), null, null, null, entries)).code())
                 .isEqualTo("MALFORMED_REQUEST");
-        assertThat(reject(new PostingRequest(null, null, "d".repeat(501), null, entries)).code())
+        assertThat(reject(new PostingRequest(TYPE, null, null, "d".repeat(501), null, entries)).code())
                 .isEqualTo("MALFORMED_REQUEST");
-        PostingValidator.validate(new PostingRequest("r".repeat(128), null, "d".repeat(500), null, entries));
+        PostingValidator.validate(new PostingRequest(TYPE, "r".repeat(128), null, "d".repeat(500), null, entries));
     }
 
     private static PostingProblem reject(PostingRequest request) {

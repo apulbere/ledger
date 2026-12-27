@@ -13,8 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class TransactionSearch {
 
-    record Posting(String id, String referenceId, String occurredAt, String postedAt, String description,
-            JsonNode metadata, JsonNode entries, JsonNode versions) {
+    record Posting(String id, String type, String referenceId, String occurredAt, String postedAt,
+            String description, JsonNode metadata, JsonNode entries, JsonNode versions) {
     }
 
     record Page(List<Posting> items, String nextCursor) {
@@ -33,7 +33,7 @@ class TransactionSearch {
 
     Page search(SearchRequest request) {
         StringBuilder sql = new StringBuilder("""
-                SELECT t.id, t.reference_id, t.occurred_at, t.posted_at, t.description,
+                SELECT t.id, t.type, t.reference_id, t.occurred_at, t.posted_at, t.description,
                        t.metadata::text AS metadata, t.entries::text AS entries, t.versions::text AS versions
                 FROM query.account_transaction a
                 JOIN query.transaction t ON t.id = a.transaction_id
@@ -77,6 +77,7 @@ class TransactionSearch {
             String metadata = rs.getString("metadata");
             return new Row(new Posting(
                     id.toString(),
+                    rs.getString("type"),
                     rs.getString("reference_id"),
                     occurredAt.toString(),
                     rs.getObject("posted_at", java.time.OffsetDateTime.class).toInstant().toString(),

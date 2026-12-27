@@ -34,9 +34,9 @@ public class PostingStore {
 
         int inserted = jdbc.sql("""
                 INSERT INTO query.transaction (id, reference_id, occurred_at, posted_at, description,
-                    metadata, entries, versions)
+                    metadata, entries, versions, type)
                 VALUES (:id, :referenceId, :occurredAt, :postedAt, :description,
-                    CAST(:metadata AS jsonb), CAST(:entries AS jsonb), CAST(:versions AS jsonb))
+                    CAST(:metadata AS jsonb), CAST(:entries AS jsonb), CAST(:versions AS jsonb), :type)
                 ON CONFLICT (id) DO NOTHING
                 """)
                 .param("id", id)
@@ -47,6 +47,7 @@ public class PostingStore {
                 .param("metadata", posting.getMetadata())
                 .param("entries", posting.getEntries())
                 .param("versions", posting.getVersions())
+                .param("type", posting.getType())
                 .update();
         if (inserted == 0) {
             return;

@@ -87,6 +87,7 @@ paths:
                   value:
                     items:
                       - id: 019ab7c4-5e2f-7a31-9c0d-4b8e2f6a1d37
+                        type: CARD_AUTHORIZATION
                         referenceId: card-7f3a9c
                         occurredAt: '2026-11-21T12:30:00Z'
                         postedAt: '2026-11-21T12:30:01.204Z'
@@ -159,11 +160,17 @@ components:
     Posting:
       type: object
       additionalProperties: false
-      required: [id, referenceId, occurredAt, postedAt, description, metadata, entries, versions]
+      required: [id, type, referenceId, occurredAt, postedAt, description, metadata, entries, versions]
       properties:
         id:
           type: string
           format: uuid
+        type:
+          type: string
+          nullable: true
+          description: |
+            Name of the business event, as the journal recorded it.
+            Null for postings recorded before the journal required one.
         referenceId:
           type: string
           nullable: true

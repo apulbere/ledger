@@ -23,14 +23,17 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** The debit/credit split migration, run against balances written by the previous schema. */
+/** Migrations that must preserve or rebuild existing data, run against rows written by the previous schema. */
 @Testcontainers
-class BalanceMigrationTest {
+class MigrationTest {
 
     private static final String CHANGELOG = "db/changelog/db.changelog-master.yaml";
 
     /** Changesets before the split: schema, transaction, balance, append-only trigger. */
     private static final int BEFORE_SPLIT = 4;
+
+    /** Changesets before the posting type: the above, the split and the CDC publication. */
+    private static final int BEFORE_TYPE = 6;
 
     private static final String CUS_A = "cus_01h455vb4pex5vsknk084sn02q";
     private static final String CUS_B = "cus_01h455vb4pex5vsknk084sn02r";
@@ -73,6 +76,26 @@ class BalanceMigrationTest {
 
             assertThat(columns(jdbc)).contains("available", "held")
                     .doesNotContain("available_debit", "available_credit", "held_debit", "held_credit");
+        } finally {
+            ds.destroy();
+        }
+    }
+
+    @Test
+    void postingRecordedBeforeTypeExistedKeepsANullType() throws Exception {
+        String url = freshDatabase();
+        migrate(url, BEFORE_TYPE);
+        SingleConnectionDataSource ds = dataSource(url);
+        try {
+            JdbcClient jdbc = JdbcClient.create(ds);
+            UUID id = append(jdbc, entry(CUS_A, "AVAILABLE", "CREDIT", 10000, "EUR"), internal("DEBIT", 10000, "EUR"));
+
+            migrate(url, null);
+
+            assertThat(jdbc.sql("SELECT id FROM journal.transaction WHERE type IS NULL").query(UUID.class).list())
+                    .containsExactly(id);
+            assertThatThrownBy(() -> append(jdbc, internal("CREDIT", 1, "EUR"), internal("DEBIT", 1, "EUR")))
+                    .hasStackTraceContaining("transaction_type_required");
         } finally {
             ds.destroy();
         }

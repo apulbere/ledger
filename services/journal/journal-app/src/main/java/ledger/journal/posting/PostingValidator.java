@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import ledger.journal.posting.PostingRequest.EntryRequest;
 
 /** Checks a parsed request against the posting rules and turns it into numbered, typed entries. */
@@ -16,6 +17,9 @@ final class PostingValidator {
     static final long MAX_AMOUNT = 1_000_000_000_000_000L;
     static final int MAX_REFERENCE_ID_LENGTH = 128;
     static final int MAX_DESCRIPTION_LENGTH = 500;
+
+    /** Any name in this format: the set of types is open. */
+    private static final Pattern TYPE = Pattern.compile("[A-Z][A-Z0-9_]{2,63}");
 
     private PostingValidator() {
     }
@@ -36,12 +40,19 @@ final class PostingValidator {
             entries.add(entry(i + 1, request.entries().get(i)));
         }
         checkBalanced(entries);
-        return new ValidatedPosting(request.referenceId(), request.occurredAt(), request.description(),
-                request.metadata(), List.copyOf(entries));
+        return new ValidatedPosting(request.type(), request.referenceId(), request.occurredAt(),
+                request.description(), request.metadata(), List.copyOf(entries));
     }
 
-    // Missing required fields and over-long strings are malformed requests, not domain errors.
+    // Missing required fields, a badly formed type and over-long strings are malformed requests, not domain errors.
     private static void checkShape(PostingRequest request) {
+        if (request.type() == null) {
+            throw PostingProblem.malformed("type is required");
+        }
+        if (!TYPE.matcher(request.type()).matches()) {
+            throw PostingProblem.malformed("type must be 3 to 64 characters: an upper-case letter, "
+                    + "then upper-case letters, digits or _");
+        }
         if (request.entries() == null) {
             throw PostingProblem.malformed("entries is required");
         }

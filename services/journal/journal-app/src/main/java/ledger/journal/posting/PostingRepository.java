@@ -36,8 +36,8 @@ class PostingRepository {
 
     private static final String INSERT_TRANSACTION = """
             INSERT INTO journal.transaction
-                (id, idempotency_key, reference_id, occurred_at, description, metadata, entries, versions)
-            VALUES (?, ?, ?, COALESCE(?::timestamptz, now()), ?, ?::jsonb, ?::jsonb, ?::jsonb)
+                (id, idempotency_key, reference_id, occurred_at, description, metadata, entries, versions, type)
+            VALUES (?, ?, ?, COALESCE(?::timestamptz, now()), ?, ?::jsonb, ?::jsonb, ?::jsonb, ?)
             RETURNING occurred_at, posted_at
             """;
 
@@ -64,7 +64,8 @@ class PostingRepository {
         try {
             return jdbcClient.sql(INSERT_TRANSACTION)
                     .params(id, idempotencyKey, posting.referenceId(), posting.occurredAt(), posting.description(),
-                            json(posting.metadata()), json(posting.entries()), json(versions))
+                            json(posting.metadata()), json(posting.entries()), json(versions),
+                            posting.type())
                     .query((rs, n) -> new RecordedPosting(id,
                             rs.getObject("occurred_at", OffsetDateTime.class).toInstant(),
                             rs.getObject("posted_at", OffsetDateTime.class).toInstant(),

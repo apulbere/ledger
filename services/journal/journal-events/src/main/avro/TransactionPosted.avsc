@@ -12,6 +12,7 @@
     {"name": "description", "type": ["null", "string"], "default": null},
     {"name": "metadata", "type": ["null", "string"], "default": null, "doc": "JSON object text, as submitted; null when the posting had none."},
     {"name": "entries", "type": "string", "doc": "JSON array text, as in the REST response: [{line, accountId, accountType (CUSTOMER|INTERNAL), bucket (AVAILABLE|HELD, customer only), direction (DEBIT|CREDIT), amount (minor units), currency}]."},
-    {"name": "versions", "type": "string", "doc": "JSON array text, as in the REST response: [{accountId, currency, version}], one per customer balance the posting changed."}
+    {"name": "versions", "type": "string", "doc": "JSON array text, as in the REST response: [{accountId, currency, version}], one per customer balance the posting changed."},
+    {"name": "type", "type": ["null", "string"], "default": null, "doc": "Name of the business event, e.g. CARD_CLEARING. Null only for postings recorded before it was required. Last, as columns added to the posting log are."}
   ]
 }

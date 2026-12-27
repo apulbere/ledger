@@ -27,7 +27,8 @@ class SchemaTest {
                 Map.entry("description", "text:YES"),
                 Map.entry("metadata", "jsonb:YES"),
                 Map.entry("entries", "jsonb:NO"),
-                Map.entry("versions", "jsonb:NO"));
+                Map.entry("versions", "jsonb:NO"),
+                Map.entry("type", "text:YES"));
         assertThat(constraintColumns("transaction", "PRIMARY KEY")).containsExactly("id");
     }
 
