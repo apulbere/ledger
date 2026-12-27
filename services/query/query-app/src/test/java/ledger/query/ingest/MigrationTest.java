@@ -10,6 +10,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,14 +30,17 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Postings held before the entry table existed get the same entries as if ingested after. */
+/** Postings held before a migration get the same rows as if ingested after it. */
 @Testcontainers
-class EntryMigrationTest {
+class MigrationTest {
 
     private static final String CHANGELOG = "db/changelog/db.changelog-master.yaml";
 
     /** Changesets before the entry table: schema, transaction, account index, balance version, posting type. */
     private static final int BEFORE_ENTRIES = 5;
+
+    /** Changesets before the account index had the posting type: those above, the entry table, the reference index. */
+    private static final int BEFORE_ACCOUNT_TYPE = 7;
 
     private static final Instant T = Instant.parse("2026-11-21T10:00:00Z");
 
@@ -44,7 +48,7 @@ class EntryMigrationTest {
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
     @Test
-    void backfillEqualsIngestion() throws Exception {
+    void entriesAreBackfilledAsIngested() throws Exception {
         List<TransactionPosted> postings = postings();
 
         List<String> backfilled = inFreshDatabase((url, jdbc) -> {
@@ -62,6 +66,32 @@ class EntryMigrationTest {
 
         // Clearing 4 entries, refund 3, FX 4, internal 2, repeated 4.
         assertThat(backfilled).hasSize(17).isEqualTo(ingested);
+    }
+
+    @Test
+    void accountRowTypesAreBackfilledAsIngested() throws Exception {
+        List<TransactionPosted> postings = new ArrayList<>(postings());
+        postings.add(TransactionPosted.newBuilder(posting(T, debit(Fixtures.customer(), 1, "EUR"),
+                credit("int_SETTLEMENT_VISA", 1, "EUR"))).setType(null).build());
+
+        List<String> backfilled = inFreshDatabase((url, jdbc) -> {
+            migrate(url, BEFORE_ACCOUNT_TYPE);
+            postings.forEach(p -> {
+                insertPosting(jdbc, p);
+                insertAccountRows(jdbc, p);
+            });
+            migrate(url, null);
+            return accountRows(jdbc);
+        });
+        List<String> ingested = inFreshDatabase((url, jdbc) -> {
+            migrate(url, null);
+            PostingStore store = new PostingStore(jdbc, JsonMapper.builder().build());
+            postings.forEach(store::store);
+            return accountRows(jdbc);
+        });
+
+        // Accounts per posting: clearing 3, refund 3, FX 3, internal 2, repeated 2, untyped 2.
+        assertThat(backfilled).hasSize(15).isEqualTo(ingested);
     }
 
     private static List<TransactionPosted> postings() {
@@ -89,6 +119,22 @@ class EntryMigrationTest {
                 VALUES (?::uuid, ?::timestamptz, ?::timestamptz, ?::jsonb, ?::jsonb, ?)
                 """).params(p.getId(), p.getOccurredAt(), p.getPostedAt(), p.getEntries(), p.getVersions(), p.getType())
                 .update();
+    }
+
+    /** The account index rows the version before their type stored. */
+    private static void insertAccountRows(JdbcClient jdbc, TransactionPosted p) {
+        jdbc.sql("""
+                INSERT INTO query.account_transaction (account_id, transaction_id, occurred_at, currencies)
+                SELECT e->>'accountId', t.id, t.occurred_at,
+                       array_agg(DISTINCT e->>'currency' ORDER BY e->>'currency')::char(3)[]
+                FROM query.transaction t, jsonb_array_elements(t.entries) e
+                WHERE t.id = ?::uuid
+                GROUP BY t.id, e->>'accountId'
+                """).param(p.getId()).update();
+    }
+
+    private static List<String> accountRows(JdbcClient jdbc) {
+        return jdbc.sql("SELECT a::text FROM query.account_transaction a ORDER BY 1").query(String.class).list();
     }
 
     private static List<String> entries(JdbcClient jdbc) {

@@ -18,7 +18,7 @@ class OpenApiDocumentTest {
                 .readLocation(OpenApiContract.DOCUMENT.toUri().toString(), null, options);
 
         assertThat(result.getMessages()).isEmpty();
-        assertThat(result.getOpenAPI().getPaths()).containsKeys("/accounts/{accountId}/transactions", "/totals");
+        assertThat(result.getOpenAPI().getPaths()).containsKeys("/accounts/{accountId}/transactions", "/transactions", "/totals");
     }
 
     @Test

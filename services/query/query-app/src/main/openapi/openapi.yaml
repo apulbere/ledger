@@ -17,7 +17,7 @@ servers:
 
 tags:
   - name: Transactions
-    description: Recorded postings, searched by the accounts they touched.
+    description: Recorded postings, searched by the accounts they touched or by reference.
   - name: Totals
     description: Debits and credits added up over a period.
 
@@ -38,6 +38,13 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/AccountId'
+        - name: type
+          in: query
+          required: false
+          description: Only postings of exactly this type. A type no posting has gives an empty page.
+          schema:
+            $ref: '#/components/schemas/PostingType'
+          example: CARD_REFUND
         - name: currency
           in: query
           required: false
@@ -101,6 +108,86 @@ paths:
                         versions:
                           - { accountId: cus_01jcz8k2m4f7r9t3vbx5w6y8za, currency: EUR, version: 2 }
                     nextCursor: eyJvIjoiMjAyNi0xMS0yMVQxMjozMDowMFoiLCJpIjoiMDE5YWI3YzQtNWUyZi03YTMxLTljMGQtNGI4ZTJmNmExZDM3In0
+        '400':
+          description: A parameter is invalid; `parameter` names it.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/BadRequestProblem'
+
+  /transactions:
+    get:
+      tags: [Transactions]
+      operationId: searchTransactionsByReference
+      summary: Search postings by reference
+      description: |
+        Postings recorded with exactly this `referenceId`, whatever accounts they touched, such as the
+        authorization, clearing and refund of one card payment. Same items, order and paging as the search
+        by account: newest `occurredAt` first. A reference no posting has gives an empty page.
+      parameters:
+        - name: referenceId
+          in: query
+          required: true
+          description: Compared exactly, case included. Percent-encode reserved characters.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+          example: card-7f3a9c
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of items.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque; the `nextCursor` of the previous page.
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: One page of postings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionPage'
+              examples:
+                cardPayment:
+                  summary: One card payment, its clearing and before it the authorization
+                  value:
+                    items:
+                      - id: 019ab8d1-3c40-7b12-8e55-2f9d6a7c0b41
+                        type: CARD_CLEARING
+                        referenceId: card-7f3a9c
+                        occurredAt: '2026-11-22T03:10:00Z'
+                        postedAt: '2026-11-22T03:10:02.518Z'
+                        description: 'Clearing: Corner Grocery'
+                        metadata: { scheme: VISA, authCode: '831926', mcc: '5411' }
+                        entries:
+                          - { line: 1, accountId: cus_01jcz8k2m4f7r9t3vbx5w6y8za, accountType: CUSTOMER, bucket: HELD, direction: DEBIT, amount: 5730, currency: EUR }
+                          - { line: 2, accountId: int_SETTLEMENT_VISA, accountType: INTERNAL, direction: CREDIT, amount: 5719, currency: EUR }
+                          - { line: 3, accountId: int_INTERCHANGE_INCOME, accountType: INTERNAL, direction: CREDIT, amount: 11, currency: EUR }
+                        versions:
+                          - { accountId: cus_01jcz8k2m4f7r9t3vbx5w6y8za, currency: EUR, version: 3 }
+                      - id: 019ab7c4-5e2f-7a31-9c0d-4b8e2f6a1d37
+                        type: CARD_AUTHORIZATION
+                        referenceId: card-7f3a9c
+                        occurredAt: '2026-11-21T12:30:00Z'
+                        postedAt: '2026-11-21T12:30:01.204Z'
+                        description: 'Authorization: Corner Grocery'
+                        metadata: { scheme: VISA, authCode: '831926', mcc: '5411', merchant: Corner Grocery }
+                        entries:
+                          - { line: 1, accountId: cus_01jcz8k2m4f7r9t3vbx5w6y8za, accountType: CUSTOMER, bucket: AVAILABLE, direction: DEBIT, amount: 5730, currency: EUR }
+                          - { line: 2, accountId: cus_01jcz8k2m4f7r9t3vbx5w6y8za, accountType: CUSTOMER, bucket: HELD, direction: CREDIT, amount: 5730, currency: EUR }
+                        versions:
+                          - { accountId: cus_01jcz8k2m4f7r9t3vbx5w6y8za, currency: EUR, version: 2 }
+                    nextCursor: null
         '400':
           description: A parameter is invalid; `parameter` names it.
           content:
@@ -212,6 +299,11 @@ components:
       type: string
       description: Present on customer entries only.
       enum: [AVAILABLE, HELD]
+
+    PostingType:
+      type: string
+      description: Name of a business event. An open set, the journal accepts any name of this form.
+      pattern: '^[A-Z][A-Z0-9_]{2,63}$'
 
     AccountType:
       type: string
@@ -359,4 +451,4 @@ components:
           enum: [INVALID_PARAMETER]
         parameter:
           type: string
-          enum: [accountId, accountType, currency, occurredFrom, occurredTo, limit, cursor]
+          enum: [accountId, accountType, type, referenceId, currency, occurredFrom, occurredTo, limit, cursor]

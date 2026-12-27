@@ -77,6 +77,20 @@ class PostingIngestionTest {
     }
 
     @Test
+    void accountRowsCarryThePostingType() {
+        String customer = customer(), settlement = internal();
+        TransactionPosted typed = posting("CARD_REFUND", T,
+                List.of(credit(customer, 5000, "EUR"), debit(settlement, 5000, "EUR")));
+        TransactionPosted untyped = TransactionPosted.newBuilder(
+                posting(T, debit(customer, 1, "EUR"), credit(settlement, 1, "EUR"))).setType(null).build();
+        journal.posting(typed);
+        journal.posting(untyped);
+
+        eventually(() -> assertThat(accountRowTypes(untyped)).containsExactly("none", "none"));
+        assertThat(accountRowTypes(typed)).containsExactly("CARD_REFUND", "CARD_REFUND");
+    }
+
+    @Test
     void entriesAreStoredOnePerLine() {
         String customer = customer(), settlement = internal(), interchange = internal();
         TransactionPosted partial = posting("CARD_CLEARING", T, List.of(held(debit(customer, 5730, "EUR")),
@@ -147,6 +161,11 @@ class PostingIngestionTest {
             PoisonRecords.skip(listeners, journal.bootstrapServers(), groupId, JournalEvents.TRANSACTION_TOPIC, poison);
         }
         eventually(() -> assertThat(postingCount(t2)).isEqualTo(1));
+    }
+
+    private List<String> accountRowTypes(TransactionPosted posting) {
+        return jdbc.sql("SELECT coalesce(type, 'none') FROM query.account_transaction WHERE transaction_id = ?")
+                .param(UUID.fromString(posting.getId())).query(String.class).list();
     }
 
     private List<String> indexRows(TransactionPosted posting) {

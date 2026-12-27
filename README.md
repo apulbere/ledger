@@ -44,6 +44,13 @@ and each service's API under its prefix (`/journal/...`, `/query/...`), so "Try 
 curl 'localhost:8090/query/accounts/cus_01jcz8k2m4f7r9t3vbx5w6y8za/transactions?currency=EUR&limit=10'
 ```
 
+Account search also filters by posting type (`type=CARD_REFUND`). To follow one payment across accounts, search by its
+reference:
+
+```sh
+curl 'localhost:8090/query/transactions?referenceId=card-7f3a9c'
+```
+
 It also totals debits and credits per currency and posting type, for one account or for all accounts of a type
 (`accountType=CUSTOMER` or `INTERNAL`):
 
