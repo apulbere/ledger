@@ -8,7 +8,7 @@
 
 - `query` exposes `GET /totals`: the debits, credits and number of postings of one account (`accountId`) or of all accounts of one type (`accountType`: `CUSTOMER` or `INTERNAL`), with an optional `occurredFrom`/`occurredTo` period that follows the same rules as transaction search.
 - The response has one row per currency and posting type. Amounts stay in minor units and are never added across currencies.
-- `query` keeps one row per posting, account and currency with these amounts, written together with the posting. Postings already held are filled in by the migration.
+- `query` keeps one row per posting entry, written together with the posting. Postings already held are filled in by the migration.
 - Out of scope: balances, totals per bucket, grouping by metadata such as `mcc`, computing rates or averages, filtering by `type` or `currency`, and search by `referenceId`.
 
 ## Capabilities
