@@ -6,7 +6,7 @@ Behaviour: [transaction-search](../../../openspec/specs/query/transaction-search
 erDiagram
     TRANSACTION {
         uuid id PK "posting id; a redelivered posting hits it and is ignored"
-        text reference_id
+        text reference_id "indexed when present, in search order; not unique, links related postings"
         timestamptz occurred_at
         timestamptz posted_at
         text description
@@ -20,6 +20,7 @@ erDiagram
         uuid transaction_id PK,FK
         timestamptz occurred_at "copied from the posting: order, range and cursor in one index"
         char_3_array currencies "this account's currencies in the posting: one row per posting keeps unfiltered search distinct-free"
+        text type "copied from the posting: a rare type on a busy account is still one index range"
     }
     TRANSACTION_ENTRY {
         uuid transaction_id PK,FK

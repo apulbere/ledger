@@ -53,13 +53,14 @@ public class PostingStore {
             return;
         }
         currenciesByAccount.forEach((accountId, currencies) -> jdbc.sql("""
-                INSERT INTO query.account_transaction (account_id, transaction_id, occurred_at, currencies)
-                VALUES (:accountId, :id, :occurredAt, CAST(:currencies AS char(3)[]))
+                INSERT INTO query.account_transaction (account_id, transaction_id, occurred_at, currencies, type)
+                VALUES (:accountId, :id, :occurredAt, CAST(:currencies AS char(3)[]), :type)
                 """)
                 .param("accountId", accountId)
                 .param("id", id)
                 .param("occurredAt", occurredAt)
                 .param("currencies", currencies.toArray(String[]::new))
+                .param("type", posting.getType())
                 .update());
         // Derived from the stored entries exactly as the table's migration does for postings held before it.
         jdbc.sql("""

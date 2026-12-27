@@ -30,6 +30,8 @@ class SchemaTest {
                 Map.entry("versions", "jsonb:NO"),
                 Map.entry("type", "text:YES"));
         assertThat(constraintColumns("transaction", "PRIMARY KEY")).containsExactly("id");
+        assertThat(indexDefinition("transaction_reference_idx"))
+                .contains("(reference_id, occurred_at DESC, id DESC) WHERE (reference_id IS NOT NULL)");
     }
 
     @Test
@@ -38,12 +40,15 @@ class SchemaTest {
                 Map.entry("account_id", "text:NO"),
                 Map.entry("transaction_id", "uuid:NO"),
                 Map.entry("occurred_at", "timestamp with time zone:NO"),
-                Map.entry("currencies", "ARRAY:NO"));
+                Map.entry("currencies", "ARRAY:NO"),
+                Map.entry("type", "text:YES"));
         assertThat(constraintColumns("account_transaction", "PRIMARY KEY"))
                 .containsExactly("account_id", "transaction_id");
         assertThat(constraintColumns("account_transaction", "FOREIGN KEY")).containsExactly("transaction_id");
         assertThat(indexDefinition("account_transaction_search_idx"))
                 .contains("(account_id, occurred_at DESC, transaction_id DESC)");
+        assertThat(indexDefinition("account_transaction_type_search_idx"))
+                .contains("(account_id, type, occurred_at DESC, transaction_id DESC)");
     }
 
     @Test
