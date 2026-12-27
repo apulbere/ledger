@@ -47,6 +47,24 @@ class SchemaTest {
     }
 
     @Test
+    void accountMovementTable() {
+        assertThat(columns("account_movement")).containsExactly(
+                Map.entry("account_id", "text:NO"),
+                Map.entry("transaction_id", "uuid:NO"),
+                Map.entry("currency", "character:NO"),
+                Map.entry("account_type", "text:NO"),
+                Map.entry("occurred_at", "timestamp with time zone:NO"),
+                Map.entry("type", "text:YES"),
+                Map.entry("debit", "bigint:NO"),
+                Map.entry("credit", "bigint:NO"));
+        assertThat(constraintColumns("account_movement", "PRIMARY KEY"))
+                .containsExactly("account_id", "transaction_id", "currency");
+        assertThat(constraintColumns("account_movement", "FOREIGN KEY")).containsExactly("transaction_id");
+        assertThat(indexDefinition("account_movement_account_idx")).contains("(account_id, occurred_at)");
+        assertThat(indexDefinition("account_movement_account_type_idx")).contains("(account_type, occurred_at)");
+    }
+
+    @Test
     void balanceVersionTable() {
         assertThat(columns("balance_version")).containsExactly(
                 Map.entry("account_id", "text:NO"),

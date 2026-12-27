@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Stores a posting and its account index rows atomically; a posting id already held changes nothing. */
+/** Stores a posting, its account index rows and its account movements atomically; a posting id already held changes nothing. */
 @Component
 public class PostingStore {
 
@@ -61,6 +61,19 @@ public class PostingStore {
                 .param("occurredAt", occurredAt)
                 .param("currencies", currencies.toArray(String[]::new))
                 .update());
+        // Derived from the stored entries exactly as the table's migration does for postings held before it.
+        jdbc.sql("""
+                INSERT INTO query.account_movement
+                    (account_id, transaction_id, currency, account_type, occurred_at, type, debit, credit)
+                SELECT e->>'accountId', t.id, e->>'currency', e->>'accountType', t.occurred_at, t.type,
+                       coalesce(sum((e->>'amount')::bigint) FILTER (WHERE e->>'direction' = 'DEBIT'), 0),
+                       coalesce(sum((e->>'amount')::bigint) FILTER (WHERE e->>'direction' = 'CREDIT'), 0)
+                FROM query.transaction t, jsonb_array_elements(t.entries) e
+                WHERE t.id = :id
+                GROUP BY t.id, e->>'accountId', e->>'currency', e->>'accountType'
+                """)
+                .param("id", id)
+                .update();
     }
 
     private Map<String, SortedSet<String>> currenciesByAccount(String entries) {

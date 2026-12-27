@@ -77,6 +77,50 @@ class PostingIngestionTest {
     }
 
     @Test
+    void clearingWithInterchangeMovesThreeAccounts() {
+        String customer = customer(), settlement = internal(), interchange = internal();
+        TransactionPosted clearing = posting("CARD_CLEARING", T, List.of(held(debit(customer, 5730, "EUR")),
+                credit(settlement, 5719, "EUR"), credit(interchange, 11, "EUR")));
+        journal.posting(clearing);
+
+        eventually(() -> assertThat(movements(clearing)).containsExactlyInAnyOrder(
+                customer + " CUSTOMER EUR CARD_CLEARING 5730/0",
+                settlement + " INTERNAL EUR CARD_CLEARING 0/5719",
+                interchange + " INTERNAL EUR CARD_CLEARING 0/11"));
+        assertThat(jdbc.sql("SELECT DISTINCT occurred_at FROM query.account_movement WHERE transaction_id = ?")
+                .param(UUID.fromString(clearing.getId())).query(java.time.OffsetDateTime.class).single().toInstant())
+                .isEqualTo(T);
+    }
+
+    @Test
+    void debitsAndCreditsOfOneAccountStayApartInOneMovement() {
+        String customer = customer(), settlement = internal();
+        TransactionPosted partial = posting("CARD_CLEARING", T, List.of(held(debit(customer, 5730, "EUR")),
+                credit(settlement, 5000, "EUR"), credit(customer, 730, "EUR")));
+        TransactionPosted hold = posting("CARD_AUTHORIZATION", T,
+                List.of(debit(customer, 5730, "EUR"), held(credit(customer, 5730, "EUR"))));
+        journal.posting(partial);
+        journal.posting(hold);
+
+        eventually(() -> assertThat(movements(hold))
+                .containsExactly(customer + " CUSTOMER EUR CARD_AUTHORIZATION 5730/5730"));
+        assertThat(movements(partial)).contains(customer + " CUSTOMER EUR CARD_CLEARING 5730/730");
+    }
+
+    @Test
+    void fxPostingMovesTheCustomerOncePerCurrency() {
+        String customer = customer(), fxEur = internal(), fxUsd = internal();
+        TransactionPosted fx = posting("FX_CONVERSION", T, List.of(
+                debit(customer, 10000, "EUR"), credit(fxEur, 10000, "EUR"),
+                debit(fxUsd, 11000, "USD"), credit(customer, 11000, "USD")));
+        journal.posting(fx);
+
+        eventually(() -> assertThat(movements(fx)).containsExactlyInAnyOrder(
+                customer + " CUSTOMER EUR FX_CONVERSION 10000/0", customer + " CUSTOMER USD FX_CONVERSION 0/11000",
+                fxEur + " INTERNAL EUR FX_CONVERSION 0/10000", fxUsd + " INTERNAL USD FX_CONVERSION 11000/0"));
+    }
+
+    @Test
     void redeliveredPostingChangesNothing() {
         String customer = customer(), settlement = internal();
         TransactionPosted t1 = posting(T, debit(customer, 5000, "EUR"), credit(settlement, 5000, "EUR"));
@@ -93,6 +137,8 @@ class PostingIngestionTest {
         assertThat(jdbc.sql("SELECT description FROM query.transaction WHERE id = ?")
                 .param(UUID.fromString(t1.getId())).query(String.class).optional()).isEmpty();
         assertThat(indexRows(t1)).containsExactlyInAnyOrder(customer + " {EUR}", settlement + " {EUR}");
+        assertThat(movements(t1)).containsExactlyInAnyOrder(
+                customer + " CUSTOMER EUR TEST_POSTING 5000/0", settlement + " INTERNAL EUR TEST_POSTING 0/5000");
     }
 
     @Test
@@ -119,6 +165,13 @@ class PostingIngestionTest {
     private List<String> indexRows(TransactionPosted posting) {
         return jdbc.sql("""
                 SELECT account_id || ' ' || currencies::text FROM query.account_transaction WHERE transaction_id = ?
+                """).param(UUID.fromString(posting.getId())).query(String.class).list();
+    }
+
+    private List<String> movements(TransactionPosted posting) {
+        return jdbc.sql("""
+                SELECT account_id || ' ' || account_type || ' ' || currency || ' ' || type || ' ' || debit || '/' || credit
+                FROM query.account_movement WHERE transaction_id = ?
                 """).param(UUID.fromString(posting.getId())).query(String.class).list();
     }
 

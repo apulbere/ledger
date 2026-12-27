@@ -62,6 +62,10 @@ public final class Fixtures {
         return posting(postingId(), occurredAt, entries);
     }
 
+    public static TransactionPosted posting(String type, Instant occurredAt, List<Entry> entries) {
+        return TransactionPosted.newBuilder(posting(occurredAt, entries.toArray(Entry[]::new))).setType(type).build();
+    }
+
     public static TransactionPosted posting(String id, Instant occurredAt, Entry... entries) {
         return TransactionPosted.newBuilder()
                 .setId(id)

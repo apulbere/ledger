@@ -44,6 +44,13 @@ and each service's API under its prefix (`/journal/...`, `/query/...`), so "Try 
 curl 'localhost:8090/query/accounts/cus_01jcz8k2m4f7r9t3vbx5w6y8za/transactions?currency=EUR&limit=10'
 ```
 
+It also totals debits and credits per currency and posting type, for one account or for all accounts of a type
+(`accountType=CUSTOMER` or `INTERNAL`):
+
+```sh
+curl 'localhost:8090/query/totals?accountId=int_INTERCHANGE_INCOME&occurredFrom=2026-11-01T00:00:00Z&occurredTo=2026-12-01T00:00:00Z'
+```
+
 Its projections are rebuilt by replaying the topics: to rebuild them after wiping only query's database, also start
 from a new consumer group (`KAFKA_GROUP_ID`, default `query`), since the old group would resume where it stopped.
 
