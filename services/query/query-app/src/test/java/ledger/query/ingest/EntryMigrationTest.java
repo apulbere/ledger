@@ -29,14 +29,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Postings held before account movements existed get the same movements as if ingested after. */
+/** Postings held before the entry table existed get the same entries as if ingested after. */
 @Testcontainers
-class MovementMigrationTest {
+class EntryMigrationTest {
 
     private static final String CHANGELOG = "db/changelog/db.changelog-master.yaml";
 
-    /** Changesets before the movements: schema, transaction, account index, balance version, posting type. */
-    private static final int BEFORE_MOVEMENTS = 5;
+    /** Changesets before the entry table: schema, transaction, account index, balance version, posting type. */
+    private static final int BEFORE_ENTRIES = 5;
 
     private static final Instant T = Instant.parse("2026-11-21T10:00:00Z");
 
@@ -48,20 +48,20 @@ class MovementMigrationTest {
         List<TransactionPosted> postings = postings();
 
         List<String> backfilled = inFreshDatabase((url, jdbc) -> {
-            migrate(url, BEFORE_MOVEMENTS);
+            migrate(url, BEFORE_ENTRIES);
             postings.forEach(p -> insertPosting(jdbc, p));
             migrate(url, null);
-            return movements(jdbc);
+            return entries(jdbc);
         });
         List<String> ingested = inFreshDatabase((url, jdbc) -> {
             migrate(url, null);
             PostingStore store = new PostingStore(jdbc, JsonMapper.builder().build());
             postings.forEach(store::store);
-            return movements(jdbc);
+            return entries(jdbc);
         });
 
-        // Clearing 3 accounts, refund 3, FX 3 accounts with the customer in 2 currencies, internal 2, repeated 2.
-        assertThat(backfilled).hasSize(14).isEqualTo(ingested);
+        // Clearing 4 entries, refund 3, FX 4, internal 2, repeated 4.
+        assertThat(backfilled).hasSize(17).isEqualTo(ingested);
     }
 
     private static List<TransactionPosted> postings() {
@@ -91,8 +91,8 @@ class MovementMigrationTest {
                 .update();
     }
 
-    private static List<String> movements(JdbcClient jdbc) {
-        return jdbc.sql("SELECT m::text FROM query.account_movement m ORDER BY 1").query(String.class).list();
+    private static List<String> entries(JdbcClient jdbc) {
+        return jdbc.sql("SELECT e::text FROM query.transaction_entry e ORDER BY 1").query(String.class).list();
     }
 
     private interface Work {

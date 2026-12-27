@@ -18,8 +18,8 @@ sequenceDiagram
         Q->>DB: begin, insert posting unless its id is held
         opt inserted
             Q->>DB: one account row per distinct account
-            Q->>DB: one movement per account and currency, summed from the stored entries
-            Note over Q,DB: the migration that added movements filled older postings with the same sums: a replay skips held ids
+            Q->>DB: one entry row per line of the stored entries
+            Note over Q,DB: the migration that added entry rows filled older postings the same way: a replay skips held ids
         end
         Q->>DB: commit
     else balance
