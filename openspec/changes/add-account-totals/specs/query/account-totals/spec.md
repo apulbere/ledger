@@ -25,11 +25,6 @@ Lets clients read how much moved on an internal account over a period, per curre
 - **WHEN** a client reads its totals
 - **THEN** the item has `postingCount` 1, `account` debits 30 and credits 100
 
-#### Scenario: Posting without a type
-- **GIVEN** a posting on the account was recorded before `type` was required
-- **WHEN** a client reads its totals
-- **THEN** the posting is counted in an item whose `type` is null
-
 #### Scenario: No postings
 - **WHEN** a client reads the totals of a well-formed internal account that no posting touched in the period
 - **THEN** the response is `200` with empty `items`
@@ -71,12 +66,12 @@ Optional `occurredFrom` (inclusive) and `occurredTo` (exclusive) query parameter
 - **THEN** they include it
 
 ### Requirement: Totals order
-Items SHALL be ordered by `currency`, then by `type`, both ascending, with a null `type` last within its currency.
+Items SHALL be ordered by `currency`, then by `type`, both ascending.
 
 #### Scenario: Stable order
-- **GIVEN** the account has EUR postings of type `CARD_REFUND`, `CARD_CLEARING` and none, and USD postings of type `CARD_CLEARING`
+- **GIVEN** the account has EUR postings of type `CARD_REFUND` and `CARD_CLEARING`, and USD postings of type `CARD_CLEARING`
 - **WHEN** a client reads its totals
-- **THEN** the items are EUR `CARD_CLEARING`, EUR `CARD_REFUND`, EUR null, USD `CARD_CLEARING`
+- **THEN** the items are EUR `CARD_CLEARING`, EUR `CARD_REFUND`, USD `CARD_CLEARING`
 
 ### Requirement: Totals agree with ingested postings
 Totals SHALL include every posting that transaction search returns for the same account and period, each counted once however often its event is delivered. This SHALL include postings ingested before totals existed. No read-your-writes guarantee is given for a posting just recorded in the journal.

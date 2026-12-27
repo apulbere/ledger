@@ -35,7 +35,7 @@ They are fixed when the posting is recorded, since postings never change. Storin
 Both compute the rows in SQL from the stored `entries`: the migration for every posting held, ingestion for the one just inserted, in the same transaction. A test runs both over the same postings and compares the rows.
 
 ### 4. Debits and credits stay separate, without buckets
-A net would hide refunds in untyped postings. Buckets would not separate refunds from released holds, because both credit `AVAILABLE`.
+A net would hide how much was reversed within a type. Buckets would not separate refunds from released holds, because both credit `AVAILABLE`.
 
 ### 5. Internal accounts only
 For a customer, moving money between its own buckets counts as both a debit and a credit, so the sums would mislead. Rejecting `cus_` ids now leaves room to add a proper answer later.

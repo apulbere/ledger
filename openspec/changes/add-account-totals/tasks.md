@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Add a Liquibase changeset with rollback, listed last in `query`'s master changelog, that creates `query.internal_account_movement` as in the design ER diagram (primary key `(account_id, transaction_id, currency)`, foreign key to `query.transaction`, index on `(account_id, occurred_at)`) and fills it from the `entries` of every posting held; extend `query`'s schema test with the columns, keys and index and verify it passes
 - [ ] 1.2 Write the rows during ingestion, in the posting's transaction and only when the posting was inserted, derived in SQL from the stored `entries`; verify with ingestion tests: a clearing with interchange gives one row per internal account with the same customer amounts, a partial clearing keeps the 5730 debit and 730 credit apart, an FX posting gives one row per position account in its own currency, a hold with only customer entries gives none, and a redelivered posting adds none
-- [ ] 1.3 Add a migration test that stores postings (typed and untyped, partial clearing, refund, FX, internal only, several entries on one account) with the changelog as it was before 1.1, runs the rest, and compares the rows with those ingestion writes for the same postings; verify they are equal
+- [ ] 1.3 Add a migration test that stores postings (partial clearing, refund, FX, internal only, several entries on one account) with the changelog as it was before 1.1, runs the rest, and compares the rows with those ingestion writes for the same postings; verify they are equal
 - [ ] 1.4 Update `services/query/docs/data-model.md` and `services/query/docs/ingestion.md` from the implemented code; verify the table matches the schema test
 
 ## 2. Totals endpoint
