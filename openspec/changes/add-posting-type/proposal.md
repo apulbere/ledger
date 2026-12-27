@@ -6,12 +6,13 @@ A posting does not say what it is: an authorization, a clearing and a refund dif
 
 ## What Changes
 
-- **BREAKING** `POST /transactions` requires a new field `type`, one of a fixed list: `CARD_AUTHORIZATION`, `CARD_CLEARING`, `CARD_REVERSAL`, `CARD_EXPIRY`, `CARD_REFUND`, `CARD_CHARGEBACK`, `TOP_UP`, `FX_CONVERSION`, `SCHEME_SETTLEMENT`. A missing or unknown `type` is rejected with `400 MALFORMED_REQUEST`.
+- **BREAKING** `POST /transactions` requires a new field `type`: an upper-case name such as `CARD_CLEARING`, 3 to 64 characters. Any well-formed name is accepted, so a new type needs no release. A missing or badly formed `type` is rejected with `400 MALFORMED_REQUEST`.
+- The OpenAPI document lists the names to use for the events known today.
 - The journal stores `type`, returns it in the `201` response and publishes it in the posting change event.
 - `query` stores `type` and returns it on every search item.
 - Postings recorded before this change have no `type`: it is null in their events and search items.
 - The journal's OpenAPI examples all carry a `type`. The two clearing examples now split interchange from settlement (`HELD` debited, `int_SETTLEMENT_VISA` credited net, `int_INTERCHANGE_INCOME` credited) and a new example shows a refund that returns interchange.
-- Out of scope: checking that entries fit the `type`, filtering search by `type`, totals, and labelling old postings.
+- Out of scope: a list of allowed types, checking that entries fit the `type`, filtering search by `type`, totals, and labelling old postings.
 
 ## Capabilities
 
@@ -19,7 +20,7 @@ A posting does not say what it is: an authorization, a clearing and a refund dif
 <!-- none -->
 
 ### Modified Capabilities
-- `journal/transaction-posting`: a posting requires a `type` from a fixed list and the response returns it.
+- `journal/transaction-posting`: a posting requires a well-formed `type` and the response returns it.
 - `journal/change-events`: the posting event carries `type`, null for postings recorded without one.
 - `query/transaction-search`: a search item carries `type`, null for postings recorded without one.
 

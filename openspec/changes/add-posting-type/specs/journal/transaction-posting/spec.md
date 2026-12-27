@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Posting type
-Every posting SHALL carry a `type` naming the business event it records, one of `CARD_AUTHORIZATION`, `CARD_CLEARING`, `CARD_REVERSAL`, `CARD_EXPIRY`, `CARD_REFUND`, `CARD_CHARGEBACK`, `TOP_UP`, `FX_CONVERSION` or `SCHEME_SETTLEMENT`. A missing, null or unlisted `type` SHALL be rejected with `400` and code `MALFORMED_REQUEST`. The journal SHALL NOT check that the entries fit the `type`.
+Every posting SHALL carry a `type` naming the business event it records: 3 to 64 characters, an upper-case letter followed by upper-case letters, digits or `_`. A missing, null or badly formed `type` SHALL be rejected with `400` and code `MALFORMED_REQUEST`. The journal SHALL accept any well-formed `type` and SHALL NOT check that the entries fit it.
 
 #### Scenario: Type is recorded and returned
 - **WHEN** a valid posting with `type` `CARD_CLEARING` is recorded
@@ -14,10 +14,14 @@ Every posting SHALL carry a `type` naming the business event it records, one of 
 - **THEN** the response is `400` with code `MALFORMED_REQUEST`
 - **AND** nothing is recorded
 
-#### Scenario: Unlisted type rejected
-- **WHEN** a posting has `type` `CLEARNG`, `card_clearing`, an empty string or the number 1
+#### Scenario: Badly formed type rejected
+- **WHEN** a posting has `type` `card_clearing`, `CARD CLEARING`, `AB`, an empty string, a 65-character name or the number 1
 - **THEN** the response is `400` with code `MALFORMED_REQUEST`
 - **AND** nothing is recorded
+
+#### Scenario: New type accepted
+- **WHEN** a valid posting has a well-formed `type` never used before, such as `ATM_WITHDRAWAL`
+- **THEN** it is recorded with that `type`
 
 #### Scenario: Entries are not checked against the type
 - **WHEN** a balanced posting with `type` `TOP_UP` has the entries of a card clearing
@@ -37,7 +41,7 @@ Every posting SHALL carry a `type` naming the business event it records, one of 
 The journal SHALL expose `POST /transactions` accepting a JSON posting with a required `type`, optional `referenceId` (≤128 chars, not unique, links related postings), `occurredAt` (RFC 3339 timestamp), `description` (≤500 chars), `metadata` (JSON object), and a required `entries` array. On success it SHALL respond `201 Created` with the recorded posting.
 
 #### Scenario: Valid posting is recorded
-- **WHEN** a client posts two entries that debit and credit 5000 EUR minor units between two valid accounts with a listed `type` and a new `Idempotency-Key`
+- **WHEN** a client posts two entries that debit and credit 5000 EUR minor units between two valid accounts with a well-formed `type` and a new `Idempotency-Key`
 - **THEN** the response is `201 Created`
 - **AND** the body contains a server-assigned `id`, a server-assigned `postedAt`, the submitted envelope fields, the entries and `versions`
 
