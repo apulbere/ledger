@@ -5,3 +5,4 @@ databaseChangeLog:
   - include: { file: changes/create-table-account-transaction.sql, relativeToChangelogFile: true }
   - include: { file: changes/create-table-balance-version.sql, relativeToChangelogFile: true }
   - include: { file: changes/add-transaction-type.sql, relativeToChangelogFile: true }
+  - include: { file: changes/create-table-transaction-entry.sql, relativeToChangelogFile: true }

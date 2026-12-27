@@ -6,7 +6,7 @@ info:
     Read side of the ledger: projections built from the journal's change events.
     This document is hand-written and is the source of truth for the REST contract.
     Tests validate real traffic against it, so a mismatch with the code fails the build.
-    Behaviour: openspec/specs/query/transaction-search.
+    Behaviour: openspec/specs/query/transaction-search and openspec/specs/query/account-totals.
     Results are eventually consistent with the journal: a just-recorded posting may not be found yet.
 
 servers:
@@ -18,6 +18,8 @@ servers:
 tags:
   - name: Transactions
     description: Recorded postings, searched by the accounts they touched.
+  - name: Totals
+    description: Debits and credits added up over a period.
 
 paths:
   /accounts/{accountId}/transactions:
@@ -99,6 +101,78 @@ paths:
                         versions:
                           - { accountId: cus_01jcz8k2m4f7r9t3vbx5w6y8za, currency: EUR, version: 2 }
                     nextCursor: eyJvIjoiMjAyNi0xMS0yMVQxMjozMDowMFoiLCJpIjoiMDE5YWI3YzQtNWUyZi03YTMxLTljMGQtNGI4ZTJmNmExZDM3In0
+        '400':
+          description: A parameter is invalid; `parameter` names it.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/BadRequestProblem'
+
+  /totals:
+    get:
+      tags: [Totals]
+      operationId: getTotals
+      summary: Total debits and credits over a period
+      description: |
+        Adds up the entries of one account (`accountId`) or of every account of one type (`accountType`).
+        Exactly one of the two is required. One item per currency and posting `type`, ordered by both.
+        Only the selected accounts' own entries are added, in both buckets for customers.
+        A posting in two currencies is counted in both items, so counts cannot be added across currencies.
+      parameters:
+        - name: accountId
+          in: query
+          required: false
+          description: One account, customer or internal. Not together with `accountType`.
+          schema:
+            $ref: '#/components/schemas/AccountId'
+          example: int_INTERCHANGE_INCOME
+        - name: accountType
+          in: query
+          required: false
+          description: Every account of this type. Not together with `accountId`.
+          schema:
+            $ref: '#/components/schemas/AccountType'
+        - name: occurredFrom
+          in: query
+          required: false
+          description: Inclusive lower bound on `occurredAt`. RFC 3339.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-11-01T00:00:00Z'
+        - name: occurredTo
+          in: query
+          required: false
+          description: Exclusive upper bound on `occurredAt`. RFC 3339. Must be after `occurredFrom`.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-12-01T00:00:00Z'
+      responses:
+        '200':
+          description: The totals; no items when no posting matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Totals'
+              examples:
+                interchangeAccount:
+                  summary: accountId=int_INTERCHANGE_INCOME, interchange earned and given back
+                  value:
+                    items:
+                      - { currency: EUR, type: CARD_CLEARING, postingCount: 2, debits: 0, credits: 21 }
+                      - { currency: EUR, type: CARD_REFUND, postingCount: 1, debits: 11, credits: 0 }
+                customerAccounts:
+                  summary: accountType=CUSTOMER, the same period
+                  description: |
+                    The clearing item includes 7.30 EUR of a hold released on a partial clearing,
+                    so purchases are its debits less its credits.
+                  value:
+                    items:
+                      - { currency: EUR, type: CARD_AUTHORIZATION, postingCount: 1, debits: 5730, credits: 5730 }
+                      - { currency: EUR, type: CARD_CLEARING, postingCount: 2, debits: 11460, credits: 730 }
+                      - { currency: EUR, type: CARD_REFUND, postingCount: 1, debits: 0, credits: 5730 }
+                      - { currency: EUR, type: TOP_UP, postingCount: 1, debits: 0, credits: 10000 }
         '400':
           description: A parameter is invalid; `parameter` names it.
           content:
@@ -233,6 +307,43 @@ components:
           format: int64
           minimum: 1
 
+    Totals:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TotalsItem'
+
+    TotalsItem:
+      type: object
+      additionalProperties: false
+      required: [currency, type, postingCount, debits, credits]
+      properties:
+        currency:
+          $ref: '#/components/schemas/Currency'
+        type:
+          type: string
+          nullable: true
+          description: Posting type, as on the postings.
+        postingCount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Distinct postings.
+        debits:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Sum of DEBIT amounts, in minor units.
+        credits:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Sum of CREDIT amounts, in minor units.
+
     # RFC 9457 problem details.
     BadRequestProblem:
       type: object
@@ -248,4 +359,4 @@ components:
           enum: [INVALID_PARAMETER]
         parameter:
           type: string
-          enum: [accountId, currency, occurredFrom, occurredTo, limit, cursor]
+          enum: [accountId, accountType, currency, occurredFrom, occurredTo, limit, cursor]

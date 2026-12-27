@@ -8,7 +8,7 @@ flowchart LR
     subgraph ledger
         gateway[API gateway]
         journal[journal<br/>records postings and customer balances]
-        query[query<br/>projections, transaction search]
+        query[query<br/>projections, transaction search, account totals]
         journaldb[(journal Postgres)]
         querydb[(query Postgres)]
         connect[Kafka Connect<br/>Debezium]

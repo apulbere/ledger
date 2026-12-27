@@ -1,6 +1,6 @@
 package ledger.query.search;
 
-/** A search parameter the API rejects with 400 {@code INVALID_PARAMETER}. */
+/** A request parameter the API rejects with 400 {@code INVALID_PARAMETER}. */
 class InvalidParameterException extends RuntimeException {
 
     private final String parameter;

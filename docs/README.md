@@ -17,3 +17,4 @@ Living docs: they describe the **current** system, not plans or history.
 - [query: data model](../services/query/docs/data-model.md): ER diagram of the posting, account index and balance version projections.
 - [query: ingestion](../services/query/docs/ingestion.md): sequence diagram from the Kafka topics to the projections.
 - [query: transaction search](../services/query/docs/transaction-search.md): sequence diagram of the search read path.
+- [query: account totals](../services/query/docs/account-totals.md): sequence diagram of the totals read path.

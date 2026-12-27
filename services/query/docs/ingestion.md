@@ -1,6 +1,6 @@
 # Ingestion
 
-Behaviour: [transaction-search](../../../openspec/specs/query/transaction-search/spec.md), [account-balances](../../../openspec/specs/query/account-balances/spec.md). Events: [change-events](../../../openspec/specs/journal/change-events/spec.md), [Avro](../../journal/journal-events/src/main/avro/). Settings: [application.yaml](../query-app/src/main/resources/application.yaml). Tables: [data model](data-model.md).
+Behaviour: [transaction-search](../../../openspec/specs/query/transaction-search/spec.md), [account-balances](../../../openspec/specs/query/account-balances/spec.md), [account-totals](../../../openspec/specs/query/account-totals/spec.md). Events: [change-events](../../../openspec/specs/journal/change-events/spec.md), [Avro](../../journal/journal-events/src/main/avro/). Settings: [application.yaml](../query-app/src/main/resources/application.yaml). Tables: [data model](data-model.md).
 
 ```mermaid
 sequenceDiagram
@@ -18,6 +18,8 @@ sequenceDiagram
         Q->>DB: begin, insert posting unless its id is held
         opt inserted
             Q->>DB: one account row per distinct account
+            Q->>DB: one entry row per line of the stored entries
+            Note over Q,DB: the migration that added entry rows filled older postings the same way: a replay skips held ids
         end
         Q->>DB: commit
     else balance
