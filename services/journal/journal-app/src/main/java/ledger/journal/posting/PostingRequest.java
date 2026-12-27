@@ -9,6 +9,7 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.node.ObjectNode;
 
 public record PostingRequest(
+        String type,
         String referenceId,
         OffsetDateTime occurredAt,
         String description,

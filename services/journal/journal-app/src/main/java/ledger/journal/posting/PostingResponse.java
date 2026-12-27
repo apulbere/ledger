@@ -7,6 +7,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 public record PostingResponse(
         UUID id,
+        String type,
         String referenceId,
         Instant occurredAt,
         Instant postedAt,

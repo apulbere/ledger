@@ -127,6 +127,18 @@ class SearchWebTest {
     }
 
     @Test
+    void postingRecordedWithoutATypeHasNullType() throws Exception {
+        String a = customer();
+        stored(TransactionPosted.newBuilder(posting(at(1), debit(a, 1, "EUR"), credit(internal(), 1, "EUR")))
+                .setType(null).build());
+
+        JsonNode item = search(transactions(a)).get("items").get(0);
+
+        assertThat(item.has("type")).isTrue();
+        assertThat(item.get("type").isNull()).isTrue();
+    }
+
+    @Test
     void newestOccurrenceFirstThenIdDescending() throws Exception {
         String a = customer(), visa = internal();
         TransactionPosted t1 = stored(posting(at(10), debit(a, 1, "EUR"), credit(visa, 1, "EUR")));

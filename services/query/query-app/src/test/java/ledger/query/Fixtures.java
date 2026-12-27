@@ -73,6 +73,7 @@ public final class Fixtures {
                 .setMetadata(null)
                 .setEntries(entriesJson(entries))
                 .setVersions(versionsJson(entries))
+                .setType("TEST_POSTING")
                 .build();
     }
 

@@ -14,6 +14,7 @@ erDiagram
         jsonb metadata
         jsonb entries "on the row so one posting is one change event"
         jsonb versions
+        text type "null only on postings recorded before it was required: the log is never updated"
     }
     BALANCE {
         text account_id PK "customer only: internal accounts never locked"

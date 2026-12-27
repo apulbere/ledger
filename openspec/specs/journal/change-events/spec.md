@@ -7,16 +7,21 @@ Publishes every recorded posting and every customer balance change from the jour
 ## Requirements
 
 ### Requirement: One event per recorded posting
-For every recorded posting, the journal SHALL publish one event to topic `ledger.journal.transaction`, keyed by the posting `id`. The event SHALL carry the recorded posting: `id`, `idempotency_key`, `reference_id`, `occurred_at`, `posted_at`, `description`, `metadata`, `entries` and `versions`.
+For every recorded posting, the journal SHALL publish one event to topic `ledger.journal.transaction`, keyed by the posting `id`. The event SHALL carry the recorded posting: `id`, `idempotency_key`, `reference_id`, `occurred_at`, `posted_at`, `description`, `metadata`, `entries`, `versions` and `type`. `type` SHALL be null only for a posting recorded before `type` was required.
 
 #### Scenario: Recorded posting is published
-- **WHEN** a posting `T1` debiting `cus_A` `AVAILABLE` 5000 EUR and crediting `int_SETTLEMENT_VISA` 5000 EUR is recorded
+- **WHEN** a posting `T1` with `type` `CARD_CLEARING` debiting `cus_A` `AVAILABLE` 5000 EUR and crediting `int_SETTLEMENT_VISA` 5000 EUR is recorded
 - **THEN** exactly one event with key `T1` appears on `ledger.journal.transaction`
-- **AND** its `entries` hold both entries with `line` and `accountType`, and its `versions` hold `cus_A` EUR with the version the posting returned
+- **AND** its `type` is `CARD_CLEARING`, its `entries` hold both entries with `line` and `accountType`, and its `versions` hold `cus_A` EUR with the version the posting returned
 
 #### Scenario: Rejected posting publishes nothing
 - **WHEN** a posting is rejected (validation error or reused `Idempotency-Key`)
 - **THEN** no event for it appears on either topic
+
+#### Scenario: Posting recorded without a type
+- **GIVEN** posting `T0` was recorded before `type` was required
+- **WHEN** its event is published or read again
+- **THEN** the event is valid and its `type` is null
 
 ### Requirement: JSON-valued posting fields
 `entries`, `versions` and `metadata` SHALL be JSON text with the same shape as in the REST response of the recorded posting. `metadata` SHALL be absent (null) when the posting had none. Timestamps SHALL be RFC 3339 strings in UTC.

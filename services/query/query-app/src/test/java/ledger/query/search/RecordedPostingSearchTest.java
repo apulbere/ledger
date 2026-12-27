@@ -50,6 +50,7 @@ class RecordedPostingSearchTest {
                 .setMetadata(JSON.writeValueAsString(recorded.get("metadata")))
                 .setEntries(JSON.writeValueAsString(recorded.get("entries")))
                 .setVersions(JSON.writeValueAsString(recorded.get("versions")))
+                .setType(recorded.get("type").asString())
                 .build());
         MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();
 

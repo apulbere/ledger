@@ -73,7 +73,7 @@ class ChangeEventsIntegrationTest {
     void recordedPostingIsPublished() {
         String a = newCustomer();
         JsonNode recorded = record("""
-                {"referenceId": "ref-%s", "description": "card", "metadata": {"source": "cdc-test"},
+                {"type": "CARD_CLEARING", "referenceId": "ref-%s", "description": "card", "metadata": {"source": "cdc-test"},
                  "entries": [%s, %s]}
                 """.formatted(a, credit(a, 5000, "EUR"), debit("int_SETTLEMENT_VISA", 5000, "EUR")));
         String id = id(recorded);
@@ -83,6 +83,7 @@ class ChangeEventsIntegrationTest {
 
         assertThat(events.stream().filter(e -> e.key("id").equals(id))).hasSize(1);
         assertThat(event.value("id")).isEqualTo(id);
+        assertThat(event.value("type")).isEqualTo("CARD_CLEARING");
         assertThat(event.value("reference_id")).isEqualTo("ref-" + a);
         assertThat(event.value("description")).isEqualTo("card");
         assertThat(event.value("idempotency_key")).isNotNull();
@@ -143,7 +144,7 @@ class ChangeEventsIntegrationTest {
         String reused = newCustomer();
         String marker = "rejected-" + unbalanced;
         assertThat(post(newKey(), """
-                {"referenceId": "%s", "entries": [%s, %s]}
+                {"type": "CARD_CLEARING", "referenceId": "%s", "entries": [%s, %s]}
                 """.formatted(marker, credit(unbalanced, 5730, "EUR"), debit("int_BANK_NOSTRO_EUR", 5719, "EUR")))
                 .statusCode()).isEqualTo(422);
         String key = newKey();
@@ -274,7 +275,7 @@ class ChangeEventsIntegrationTest {
     }
 
     private static String body(String... entries) {
-        return "{\"entries\": [" + String.join(", ", entries) + "]}";
+        return "{\"type\": \"TEST_POSTING\", \"entries\": [" + String.join(", ", entries) + "]}";
     }
 
     private static String credit(String customer, long amount, String currency) {
