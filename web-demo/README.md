@@ -42,4 +42,4 @@ flowchart LR
 
 - a component that needs something else from Spring Boot than a `JsonMapper`, `JdbcTemplate` or `JdbcClient`: `Database`
 - a new topic, or else the demo lacks it: `demo.sql`, `EventConsumer` and `consumer.js`
-- a JDK API newer than GraalVM's JDK 25: `patchedSources` in `build.gradle.kts`
+- a JDK API newer than GraalVM's JDK 25: the demo does not compile with it, so the service needs another way

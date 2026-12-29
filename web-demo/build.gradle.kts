@@ -39,13 +39,6 @@ dependencies {
     runtimeOnly("org.slf4j:slf4j-nop")
 }
 
-val patchedSources = tasks.register<Sync>("patchedSources") {
-    from(journal.resolve("java")) { include("**/PostingRepository.java") }
-    into(layout.buildDirectory.dir("generated/sources/patched"))
-    filteringCharset = "UTF-8"
-    filter { line: String -> line.replace("UUID.ofEpochMillis(", "ledger.webdemo.UuidV7.ofEpochMillis(") }
-}
-
 val eventClasses = tasks.register("eventClasses") {
     val contract = journalEvents
     val output = layout.buildDirectory.dir("generated/sources/events")
@@ -101,12 +94,10 @@ sourceSets.main {
     java {
         srcDir(journal.resolve("java"))
         srcDir(query.resolve("java"))
-        srcDir(patchedSources)
         srcDir(eventClasses)
-        val original = journal.resolve("java/ledger/journal/posting/PostingRepository.java")
         val notInTheBrowser = listOf("QueryApplication.java", "events", "ingest/IngestionConfiguration.java")
             .map { query.resolve("java/ledger/query").resolve(it) }
-        exclude { it.file == original || notInTheBrowser.any(it.file::startsWith) }
+        exclude { notInTheBrowser.any(it.file::startsWith) }
     }
     resources.srcDir(jacksonSettings)
 }
