@@ -44,40 +44,18 @@ final class PostingValidator {
                 request.description(), request.metadata(), List.copyOf(entries));
     }
 
-    // Missing required fields, a badly formed type and over-long strings are malformed requests, not domain errors.
+    // A badly formed type and over-long strings are malformed requests, not domain errors. So are missing required
+    // fields, which PostingRequest rejects while it is parsed.
     private static void checkShape(PostingRequest request) {
-        if (request.type() == null) {
-            throw PostingProblem.malformed("type is required");
-        }
         if (!TYPE.matcher(request.type()).matches()) {
             throw PostingProblem.malformed("type must be 3 to 64 characters: an upper-case letter, "
                     + "then upper-case letters, digits or _");
-        }
-        if (request.entries() == null) {
-            throw PostingProblem.malformed("entries is required");
         }
         if (request.referenceId() != null && request.referenceId().length() > MAX_REFERENCE_ID_LENGTH) {
             throw PostingProblem.malformed("referenceId is longer than " + MAX_REFERENCE_ID_LENGTH + " characters");
         }
         if (request.description() != null && request.description().length() > MAX_DESCRIPTION_LENGTH) {
             throw PostingProblem.malformed("description is longer than " + MAX_DESCRIPTION_LENGTH + " characters");
-        }
-        for (int i = 0; i < request.entries().size(); i++) {
-            EntryRequest entry = request.entries().get(i);
-            int line = i + 1;
-            if (entry == null) {
-                throw PostingProblem.malformed("entry " + line + " is null");
-            }
-            requireField(entry.accountId(), "accountId", line);
-            requireField(entry.direction(), "direction", line);
-            requireField(entry.amount(), "amount", line);
-            requireField(entry.currency(), "currency", line);
-        }
-    }
-
-    private static void requireField(Object value, String field, int line) {
-        if (value == null) {
-            throw PostingProblem.malformed("entry " + line + ": " + field + " is required");
         }
     }
 

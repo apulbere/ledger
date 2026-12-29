@@ -133,16 +133,6 @@ class PostingValidatorTest {
     }
 
     @Test
-    void missingRequiredFieldIsMalformed() {
-        PostingProblem problem = reject(posting(
-                new EntryRequest(CUS_A, "AVAILABLE", null, 5000L, "EUR"),
-                credit("int_SETTLEMENT_VISA", null, 5000, "EUR")));
-
-        assertThat(problem.status()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(problem.code()).isEqualTo("MALFORMED_REQUEST");
-    }
-
-    @Test
     void overlongEnvelopeFieldsAreMalformed() {
         List<EntryRequest> entries = List.of(
                 debit(CUS_A, "AVAILABLE", 5000, "EUR"), credit("int_SETTLEMENT_VISA", null, 5000, "EUR"));
