@@ -1,0 +1,28 @@
+{
+  "reflection": [
+    {"type": "org.apache.commons.logging.impl.Jdk14Logger", "allDeclaredConstructors": true, "allDeclaredMethods": true},
+    {"type": "ledger.webdemo.PgliteSocketFactory$PgliteSocket", "unsafeAllocated": true},
+    {"type": "sun.misc.Unsafe", "allDeclaredFields": true},
+    {"type": "org.springframework.http.converter.json.ProblemDetailJacksonMixin", "allDeclaredMethods": true},
+    {"type": "org.springframework.http.ProblemDetail", "allDeclaredConstructors": true, "allDeclaredMethods": true, "allDeclaredFields": true},
+    {"type": "org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler", "allDeclaredConstructors": true, "allDeclaredMethods": true},
+    {"type": "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping$HttpOptionsHandler", "allDeclaredConstructors": true, "allDeclaredMethods": true},
+    {"type": "org.springframework.web.servlet.handler.AbstractHandlerMethodMapping$EmptyHandler", "allDeclaredConstructors": true, "allDeclaredMethods": true},
+    {"type": "jakarta.servlet.Filter[]", "unsafeAllocated": true},
+    {"type": "org.springframework.util.ConcurrentReferenceHashMap$Segment[]", "unsafeAllocated": true},
+    {"type": {"proxy": ["org.springframework.stereotype.Controller"]}},
+    {"type": {"proxy": ["org.springframework.web.bind.annotation.ControllerAdvice"]}},
+    {"type": {"proxy": ["org.springframework.web.bind.annotation.ExceptionHandler"]}},
+    {"type": {"proxy": ["org.springframework.web.bind.annotation.PathVariable"]}},
+    {"type": {"proxy": ["org.springframework.web.bind.annotation.RequestHeader"]}},
+    {"type": {"proxy": ["org.springframework.web.bind.annotation.RequestMapping"]}},
+    {"type": {"proxy": ["org.springframework.web.bind.annotation.RequestParam"]}},
+    {"type": {"proxy": ["org.springframework.web.bind.annotation.ResponseStatus"]}}
+  ],
+  "resources": [
+    {"glob": "journal-jackson.properties"},
+    {"bundle": "org.postgresql.translation.messages"},
+    {"bundle": "jakarta.servlet.LocalStrings"},
+    {"bundle": "jakarta.servlet.http.LocalStrings"}
+  ]
+}

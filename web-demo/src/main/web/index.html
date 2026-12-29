@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ledger: Demo UI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="app"></header>
+<div class="app">
+  <p id="boot" role="status">Loading</p>
+
+  <main id="demo" hidden>
+    <section aria-labelledby="post-title">
+      <h2 id="post-title">Post a transaction</h2>
+      <div class="split">
+        <form id="post">
+          <div class="buttons" id="presets">
+            <button type="button" data-preset="TOP_UP">Top-up</button>
+            <button type="button" data-preset="CARD_AUTHORIZATION">Card hold</button>
+            <button type="button" data-preset="CARD_CLEARING">Clearing</button>
+            <button type="button" data-preset="PARTIAL_CLEARING">Partial clearing</button>
+            <button type="button" data-preset="CARD_REVERSAL">Reversal</button>
+            <button type="button" data-preset="CARD_REFUND">Refund</button>
+            <button type="button" data-preset="FX_CONVERSION">Currency exchange</button>
+            <button type="button" data-preset="SCHEME_SETTLEMENT">Settlement</button>
+          </div>
+          <label>Idempotency-Key <input id="key" autocomplete="off" spellcheck="false"></label>
+          <label>Request body <textarea id="body" rows="16" spellcheck="false"></textarea></label>
+          <div class="buttons">
+            <button class="primary">Post</button>
+          </div>
+        </form>
+        <div class="answer" aria-live="polite">
+          <h3>Response <span id="status" class="badge"></span></h3>
+          <pre id="response">Pick a preset, or edit the body, then post it.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="picture" aria-labelledby="picture-title">
+      <div class="picture">
+        <div>
+          <h2 id="picture-title">How money moves</h2>
+          <div id="accounts"></div>
+        </div>
+        <div>
+          <h3>Latest postings</h3>
+          <ol id="steps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="search-title">
+      <h2 id="search-title">Search postings</h2>
+      <form id="search" class="fields">
+        <label>Account <select name="accountId"></select></label>
+        <label>or reference <input name="referenceId" placeholder="card-7001" autocomplete="off"></label>
+        <label>Type <input name="type" list="types" placeholder="Any" autocomplete="off"></label>
+        <datalist id="types"></datalist>
+        <label>Currency <select name="currency"><option value="">Any</option><option>EUR</option><option>USD</option></select></label>
+        <label>From <input name="occurredFrom" type="date"></label>
+        <label>Before <input name="occurredTo" type="date"></label>
+        <button class="primary">Search</button>
+      </form>
+      <div class="scroll"><table>
+        <thead><tr><th>Occurred (UTC)</th><th>Type</th><th>Reference</th><th>Entries</th></tr></thead>
+        <tbody id="found"></tbody>
+      </table></div>
+      <div class="buttons"><button type="button" id="next" disabled>Next page</button></div>
+    </section>
+  </main>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
