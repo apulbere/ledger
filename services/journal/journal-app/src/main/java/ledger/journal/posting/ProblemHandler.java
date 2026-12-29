@@ -46,7 +46,6 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
         return super.handleServletRequestBindingException(ex, headers, status, request);
     }
 
-    /** The path is the field, or {@code entries}, the entry's index and its field. */
     private static String missingField(List<JacksonException.Reference> path) {
         String field = path.getLast().getPropertyName();
         if (path.size() == 1) {
