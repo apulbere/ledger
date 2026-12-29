@@ -1,8 +1,5 @@
-// Starts Postgres and Java in the page, and is the only way to them. Every call is synchronous and runs to its end,
-// so no two of them can meet inside a transaction. PGlite's own async API is used only before Java starts, and to save.
 import { PGlite } from './pglite/index.js';
 
-/** Web Image needs WebAssembly garbage collection and exception handling: the smallest modules that use them. */
 export const supported = () => typeof WebAssembly === 'object'
   && [
     [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0],
@@ -12,7 +9,6 @@ export const supported = () => typeof WebAssembly === 'object'
 const STORED = 'ledger-demo-';
 
 let db;
-/** Whether the database outlives the page, in IndexedDB; if not, why. */
 export const storage = { saved: false, reason: '' };
 // The save under way. PGlite copies its files, so nothing may write until it is done.
 let saving = null;
@@ -20,7 +16,6 @@ let saving = null;
 export const idle = async () => { while (saving) await saving; };
 export const isSaving = () => saving !== null;
 
-/** Copies the database to IndexedDB, in the background. */
 export function save() {
   if (!storage.saved || saving) return;
   saving = db.syncToFs()
@@ -28,13 +23,11 @@ export function save() {
     .finally(() => { saving = null; });
 }
 
-/** Deletes what is saved and starts over. The page that opens next does it, once this one has let go. */
 export function reset() {
   sessionStorage.setItem('ledger-reset', 'true');
   location.reload();
 }
 
-/** Only one tab may use the stored database. Held until the page closes; waits a moment for a page being left. */
 const lock = () => new Promise((resolve, reject) => {
   if (!navigator.locks) throw new Error('this address is not https or localhost');
   navigator.locks.request('ledger-demo', { signal: AbortSignal.timeout(1000) }, () => {
@@ -43,7 +36,6 @@ const lock = () => new Promise((resolve, reject) => {
   }).catch(() => reject(new Error('the demo is already open in another tab')));
 });
 
-/** The stored database for these scripts. Other versions' are deleted: a demo has no upgrades. */
 async function openStored(scripts) {
   await lock();
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(scripts)));
@@ -81,7 +73,6 @@ export async function start(step) {
     await db.exec(scripts);
   }
 
-  // Postgres wire protocol from pgjdbc. Bytes cross between Java and JS as strings, one char per byte.
   globalThis.pgliteWire = (messages) => {
     const request = new Uint8Array(messages.length);
     for (let i = 0; i < messages.length; i++) request[i] = messages.charCodeAt(i);
@@ -93,7 +84,6 @@ export async function start(step) {
 
   step('Loading the Java services');
   await new Promise((resolve, reject) => {
-    // Java's main sets this once it runs.
     Object.defineProperty(globalThis, 'ledgerJava', {
       configurable: true,
       set: (value) => {
@@ -115,7 +105,6 @@ function java(operation, argument) {
   return answer;
 }
 
-/** Runs one statement and returns the first column of its first row. Reads only: see write. */
 export const sql = (statement) => java('sql', statement);
 
 export async function write(statement) {
@@ -127,10 +116,8 @@ export async function write(statement) {
 
 export const rows = (select) => JSON.parse(sql(`SELECT coalesce(json_agg(r), '[]') FROM (${select}) r`));
 
-/** Handles the topic's next record. Returns whether there was one. */
 export const consume = (topic, crash) => java('consume', JSON.stringify({ topic, crash })) === 'true';
 
-/** Stands in for fetch: the gateway's paths, answered by the services' own controllers in this page. */
 export async function apiFetch(url, { method = 'GET', headers, body } = {}) {
   const { pathname, search } = new URL(url, location.origin);
   let status = 500;

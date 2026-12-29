@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1
-# Toolchain and sources of the browser demo. Build context is the repo root, so services/ and gradle/ are reachable.
 FROM container-registry.oracle.com/graalvm/native-image:25i6-25.0.5.1-ol10-20261124 AS graalvm
 
 FROM node:26.15.1-trixie-slim AS npm
@@ -7,7 +6,6 @@ WORKDIR /npm
 COPY web-demo/package.json web-demo/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-# Web Image assembles its output with Binaryen's wasm-as.
 FROM graalvm AS binaryen
 ARG TARGETARCH
 ARG BINARYEN=version_134.a

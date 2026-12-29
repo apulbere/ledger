@@ -38,43 +38,7 @@ flowchart LR
     query -- "consumes" --> events
 ```
 
-## How it is built
-
-```mermaid
-flowchart LR
-    subgraph services[services/]
-        contracts[Migrations, OpenAPI]
-        java[Java source]
-    end
-    libs[Libraries<br/>Spring, Jackson, Postgres driver]
-    subgraph demo[web-demo/]
-        adapters[Java source]
-        page[Page<br/>HTML, CSS, JavaScript]
-    end
-    pglite[PGlite<br/>Postgres, already compiled to WebAssembly]
-    graal[GraalVM Web Image]
-    subgraph dist[dist/]
-        sql[migrations.sql<br/>openapi/]
-        wasm[ledger.js.wasm<br/>ledger.js]
-        html[index.html<br/>main.js]
-        pg[pglite/]
-    end
-    contracts -- "copied" ---> sql
-    java -- "javac" --> graal
-    libs --> graal
-    adapters -- "javac" --> graal
-    graal -- "used methods as WebAssembly" --> wasm
-    page -- "copied" ---> html
-    pglite -- "npm" ---> pg
-```
-
-## What follows the services by itself
-
-The build reads the Java sources, migrations, OpenAPI contracts, Avro contract and `spring.jackson` settings from
-`services/`. Spring MVC runs the services' controllers without a server, so new endpoints, components and records need
-nothing here. A change that breaks the demo fails its build or its tests.
-
-By hand:
+## Update by hand when the services change
 
 - a component that needs something else from Spring Boot than a `JsonMapper`, `JdbcTemplate` or `JdbcClient`: `Database`
 - a new topic, or else the demo lacks it: `demo.sql`, `EventConsumer` and `consumer.js`

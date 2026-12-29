@@ -16,15 +16,12 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Starts both services and exposes them to the page as one function, {@code ledgerJava(operation, argument)}. */
 public final class Main {
 
-    /** Marks an answer that is an error message; the page throws it. */
     private static final String FAILED = "FAILED ";
 
     private static Main instance;
 
-    // Spring Boot's mapper, as query uses it: no settings of its own.
     static final JsonMapper JSON = JsonMapper.builder()
             .addMixIn(ProblemDetail.class, ProblemDetailJacksonMixin.class)
             .build();
@@ -62,7 +59,6 @@ public final class Main {
         }
     }
 
-    /** Routes as the gateway does: the service's prefix, then the path the service sees. */
     private String http(JsonNode request) {
         String uri = request.required("uri").asString();
         int end = uri.indexOf('/', 1);
@@ -80,7 +76,6 @@ public final class Main {
         return Boolean.toString(consumer.poll(request.required("topic").asString(), request.required("crash").asBoolean()));
     }
 
-    /** For the page's own views and the demo's controls: the first column of the first row, or nothing. */
     private String sql(String sql) throws SQLException {
         try (Statement statement = Database.DATA_SOURCE.getConnection().createStatement()) {
             if (!statement.execute(sql)) {

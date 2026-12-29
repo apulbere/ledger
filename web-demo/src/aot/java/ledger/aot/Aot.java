@@ -8,7 +8,6 @@ import org.springframework.context.aot.ContextAotProcessor;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.javapoet.ClassName;
 
-/** Build time: Spring writes the code that starts each service. */
 public final class Aot extends ContextAotProcessor {
 
     private Aot(Class<?> application, Path output) {

@@ -21,7 +21,6 @@ val query = file("../services/query/query-app/src/main")
 
 java {
     toolchain {
-        // GraalVM's JDK: the services themselves target 27.
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
@@ -32,18 +31,14 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-jackson")
     implementation("org.springframework:spring-jdbc")
     implementation("org.springframework:spring-webmvc")
-    // MockMvc: Spring MVC without a server.
     implementation("org.springframework:spring-test")
     implementation("jakarta.servlet:jakarta.servlet-api")
     implementation("org.postgresql:postgresql")
-    // Only ConsumerRecord and @KafkaListener, which query's listeners are written against.
     implementation("org.apache.kafka:kafka-clients")
     compileOnly("org.springframework.kafka:spring-kafka")
-    // Kafka's classes log through SLF4J, which complains on the console when it finds no provider.
     runtimeOnly("org.slf4j:slf4j-nop")
 }
 
-// The one shared class that needs an API newer than GraalVM's JDK.
 val patchedSources = tasks.register<Sync>("patchedSources") {
     from(journal.resolve("java")) { include("**/PostingRepository.java") }
     into(layout.buildDirectory.dir("generated/sources/patched"))
@@ -51,7 +46,6 @@ val patchedSources = tasks.register<Sync>("patchedSources") {
     filter { line: String -> line.replace("UUID.ofEpochMillis(", "ledger.webdemo.UuidV7.ofEpochMillis(") }
 }
 
-// The event classes query's listeners use, from the Avro contract but on JSON: no Avro in the download.
 val eventClasses = tasks.register("eventClasses") {
     val contract = journalEvents
     val output = layout.buildDirectory.dir("generated/sources/events")
@@ -89,7 +83,6 @@ val eventClasses = tasks.register("eventClasses") {
     }
 }
 
-// spring.jackson.* of the journal, whose request parsing is strict.
 val jacksonSettings = tasks.register("jacksonSettings") {
     val config = journal.resolve("resources/application.yaml")
     val output = layout.buildDirectory.dir("generated/resources/jackson")
@@ -119,15 +112,12 @@ sourceSets.main {
 }
 
 tasks.compileJava {
-    // Record component names for Jackson, argument names for @JS.
     options.compilerArgs.add("-parameters")
 }
 
-// Both services' migrations as one script, in changelog order.
 val migrations = tasks.register("migrations") {
     val changelogs = listOf(journal, query).map { it.resolve("resources/db/changelog") }
     val output = layout.buildDirectory.file("migrations/migrations.sql")
-    // A database saved in a browser is only good for the PGlite and the migrations that made it.
     val pglite = ((JsonSlurper().parse(file("package.json")) as Map<*, *>)["dependencies"] as Map<*, *>)["@electric-sql/pglite"]
     inputs.files(changelogs.map { fileTree(it) }).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("pglite", pglite)
@@ -142,7 +132,6 @@ val migrations = tasks.register("migrations") {
     }
 }
 
-// Spring AOT writes the code that starts each service: no class scanning and no generated proxies in the browser.
 val aot = sourceSets.create("aot") {
     compileClasspath += sourceSets.main.get().output + configurations.runtimeClasspath.get()
     runtimeClasspath += compileClasspath
@@ -170,7 +159,6 @@ val wasm = tasks.register<Exec>("wasm") {
     inputs.files(classpath).withNormalizer(ClasspathNormalizer::class)
     outputs.dir(outputDir)
     commandLine("native-image", "--tool:svm-wasm",
-        // Spring and Jackson use the services' classes by reflection.
         "-H:Preserve=package=ledger.*",
         // Their atomic field updaters look up the caller on the stack, which Web Image cannot do at run time.
         "--initialize-at-build-time=org.postgresql.core.QueryExecutorCloseAction,org.postgresql.jdbc.PgStatement,java.sql.SQLException",

@@ -9,5 +9,4 @@ dependencyResolutionManagement {
     }
 }
 
-// Not part of the root build: it needs GraalVM, so it is built in its own container.
 rootProject.name = "web-demo"

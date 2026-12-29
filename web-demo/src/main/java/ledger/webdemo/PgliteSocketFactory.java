@@ -12,7 +12,6 @@ import javax.net.SocketFactory;
 import org.graalvm.webimage.api.JS;
 import sun.misc.Unsafe;
 
-/** Sockets for pgjdbc that end in PGlite: what the driver wrote is answered when it next reads. */
 public final class PgliteSocketFactory extends SocketFactory {
 
     /** Postgres wire protocol, one char per byte: Web Image has no byte array conversion. */
@@ -54,7 +53,6 @@ public final class PgliteSocketFactory extends SocketFactory {
         throw new UnsupportedOperationException();
     }
 
-    /** Overrides every method pgjdbc calls. */
     private static final class PgliteSocket extends Socket {
 
         private ByteArrayOutputStream written;

@@ -9,7 +9,6 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The journal's JsonMapper, built as Spring Boot does: the defaults, spring.jackson.*, then the app's customizer. */
 public final class JournalJson {
 
     private JournalJson() {
@@ -31,7 +30,6 @@ public final class JournalJson {
         return builder.build();
     }
 
-    /** The build takes them from the journal's application.yaml. */
     private static Properties jacksonSettings() {
         Properties settings = new Properties();
         try (InputStream in = JournalJson.class.getResourceAsStream("/journal-jackson.properties")) {

@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** One service: started by the code Spring AOT wrote at build time, and Spring MVC routes to its controllers, without a server. */
 final class Service {
 
     final GenericApplicationContext beans = new GenericApplicationContext();

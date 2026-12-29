@@ -1,4 +1,3 @@
-// Starts the demo on both pages: Postgres, Java and, on a first visit, the sample data.
 import { consumer, drain } from './consumer.js';
 import './header.js';
 import { seed } from './postings.js';
@@ -9,13 +8,11 @@ export const showStorage = () => {
 };
 
 async function postSamples() {
-  // Saved once at the end, not after every posting.
   const { saved } = storage;
   storage.saved = false;
   for (const [i, body] of seed().entries()) {
     const response = await apiFetch('/journal/transactions',
       { method: 'POST', headers: { 'Idempotency-Key': `seed-${i + 1}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    // A page closed while it was seeding has some of them.
     if (response.status !== 201 && response.status !== 409) throw new Error(`sample posting ${i + 1}: ${await response.text()}`);
   }
   drain();
@@ -23,7 +20,6 @@ async function postSamples() {
   save();
 }
 
-/** Returns whether the demo runs. */
 export async function boot() {
   const status = document.getElementById('boot');
   const fail = (text) => Object.assign(status, { className: 'failed', textContent: text });
@@ -46,7 +42,6 @@ export async function boot() {
     throw error;
   }
   showStorage();
-  // For the tests and the console.
   globalThis.ledgerDemo = { fetch: apiFetch, sql: write, consumer };
   status.hidden = true;
   return true;

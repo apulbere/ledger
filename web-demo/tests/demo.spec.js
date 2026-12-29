@@ -7,7 +7,6 @@ const started = async (page) => {
   expect(await page.locator('#boot.failed').allTextContents()).toEqual([]);
 };
 
-/** The page, started and caught up. Every test also fails on a console error or a request to another origin. */
 const test = base.extend({
   demo: async ({ page, baseURL }, use) => {
     const errors = [];
@@ -31,7 +30,6 @@ const test = base.extend({
       consumer: (state) => page.evaluate((s) => Object.assign(globalThis.ledgerDemo.consumer, s), state),
       lag: async (topic = '%') => Number(await sql(`SELECT (SELECT count(*) FROM demo.event WHERE topic LIKE '${topic}')
         - (SELECT sum(next_offset) FROM demo.consumer_offset WHERE topic LIKE '${topic}')`)),
-      // Contents of every query table, whatever the row order.
       projections: () => sql(['transaction', 'account_transaction', 'transaction_entry', 'balance_version']
         .map((table) => `(SELECT md5(string_agg(t::text, '|' ORDER BY t::text)) FROM query.${table} t)`)
         .join(" || ' ' || ").replace(/^/, 'SELECT ')),
@@ -50,7 +48,6 @@ const BALANCES = 'ledger.journal.balance';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
-/** Posts a preset and returns the answer. */
 async function post(page, preset) {
   await button(page, preset).click();
   await button(page, 'Post').click();
@@ -128,7 +125,6 @@ test('4. journal.transaction rejects updates and deletes', async ({ demo }) => {
   expect(await demo.journal()).toBe(before);
 });
 
-/** Posts a top-up and crashes the consumer on it. Returns the posting's reference. */
 async function crash(demo) {
   const { page } = demo;
   await demo.consumer({ crashNext: true });
@@ -155,7 +151,6 @@ test('6. a crash before the offset is saved redelivers without double counting',
   const { page } = demo;
   const before = await demo.available();
   const referenceId = await crash(demo);
-  // The posting is in the query tables, but its offset is not saved.
   expect((await demo.api(`/query/transactions?referenceId=${referenceId}`)).body.items).toHaveLength(1);
   expect(await demo.lag(POSTINGS)).toBe(1);
 
@@ -199,8 +194,6 @@ test('8. debits equal credits per currency across all accounts', async ({ demo }
   }
 });
 
-// 9, no other origin and no console errors, is checked by the fixture in every test.
-
 test('the Swagger page posts and searches on the same data', async ({ demo }) => {
   const { page } = demo;
   const header = await page.locator('header').innerText();
@@ -224,7 +217,6 @@ test('the Swagger page posts and searches on the same data', async ({ demo }) =>
   const found = await execute('#operations-Transactions-searchTransactionsByReference', '200');
   await expect(found).toContainText('"type": "TOP_UP"');
 
-  // Both pages work on the same data.
   await page.getByRole('link', { name: 'Demo UI' }).click();
   await page.waitForURL((url) => !url.pathname.endsWith('swagger.html'));
   await started(page);

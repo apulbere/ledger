@@ -16,17 +16,12 @@ const money = (minor, currency) => {
 };
 const utc = (timestamp) => timestamp.slice(0, 16).replace('T', ' ');
 
-// Post a transaction
-
-// A key the user typed is theirs: it stays until they change or clear it.
 let ownKey = false;
 
-/** Every posting, in the order they were recorded. */
 const recorded = () => rows(`SELECT t.type, t.reference_id, t.description, t.occurred_at, t.metadata, t.entries FROM demo.event e
   JOIN journal.transaction t ON t.id = (e.key::json ->> 'id')::uuid WHERE e.topic = 'ledger.journal.transaction' ORDER BY e."offset"`);
 const sum = (entries) => entries.reduce((total, e) => total + (e.direction === 'CREDIT' ? e.amount : -e.amount), 0);
 
-/** What a preset goes on with: a card hold that is still open, a payment that cleared, what VISA is owed. Null if none. */
 function basis(type) {
   const postings = recorded();
   const later = (hold, ...types) => postings.find((p) => p.reference_id === hold.reference_id && types.includes(p.type));
@@ -50,7 +45,6 @@ function renderPresets() {
   for (const button of $('presets').children) button.disabled = !basis(button.dataset.preset);
 }
 
-/** A new key per filled-in request, so posting it twice is a 409, as for a client that retries. */
 function fill(type) {
   $('body').value = JSON.stringify(presets[type]({
     amount: 5730,
@@ -70,7 +64,6 @@ async function post(key, body) {
   const answer = await response.text();
   $('status').textContent = status;
   $('status').className = `badge ${status < 400 ? 'good' : 'bad'}`;
-  // An unexpected error is plain text.
   $('response').textContent = answer.startsWith('{') ? JSON.stringify(JSON.parse(answer), null, 2) : answer;
   if (status === 201) {
     renderPresets();
@@ -78,8 +71,6 @@ async function post(key, body) {
     $('picture').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
-
-// How money moves
 
 const purposes = {
   int_BANK_NOSTRO: 'our money at the bank',
@@ -89,7 +80,6 @@ const purposes = {
 };
 const buckets = { AVAILABLE: ['Customer, available', 'can be spent'], HELD: ['Customer, held', 'on hold'] };
 
-/** Counts from one amount to the other while the bar moves. */
 function countTo(element, before, after, text) {
   const start = performance.now();
   const show = (now) => {
@@ -101,7 +91,6 @@ function countTo(element, before, after, text) {
   return element;
 }
 
-/** The customer's latest postings, and the balances before and after one of them: the last, unless another is selected. */
 function renderPicture(selected) {
   const postings = recorded();
   const customerOf = (p) => p.entries.find((e) => e.bucket)?.accountId;
@@ -111,7 +100,6 @@ function renderPicture(selected) {
   const { entries, reference_id: reference } = postings[index];
 
   const key = (e) => `${e.currency} ${e.accountId} ${e.bucket}`;
-  // The accounts of the whole payment: a card hold and its clearing have the same reference.
   const payment = postings.filter((p, i) => i === index || (reference && p.reference_id === reference)).flatMap((p) => p.entries);
   const list = [...new Set(payment.map((e) => e.currency))].flatMap((currency) => payment.filter((e) => e.currency === currency))
     .filter((e, i, all) => all.findIndex((other) => key(other) === key(e)) === i);
@@ -120,7 +108,6 @@ function renderPicture(selected) {
   $('accounts').replaceChildren(...list.map((account, i) => {
     const { accountId, bucket, currency } = account;
     const [name, purpose] = buckets[bucket] ?? [accountId, purposes[Object.keys(purposes).find((prefix) => accountId.startsWith(prefix))] ?? 'internal'];
-    // One scale per currency, for all the listed postings.
     const scale = Math.max(1, ...list.filter((a) => a.currency === currency)
       .flatMap((a) => [steps[0], ...steps.map((step) => step + 1)].map((count) => Math.abs(balance(a, count)))));
     const [before, after] = [balance(account, index), balance(account, index + 1)];
@@ -142,8 +129,6 @@ function renderPicture(selected) {
     h('small', {}, utc(postings[i].occurred_at).slice(5)), postings[i].description ?? postings[i].type))));
 }
 
-// Search, through the query API
-
 const query = async (path, parameters) => {
   const search = new URLSearchParams(Object.entries(parameters).filter(([, value]) => value));
   const url = search.size > 0 ? `${path}?${search}` : path;
@@ -161,7 +146,6 @@ let page = {};
 const limit = 5;
 
 async function renderSearch() {
-  // Suggestions only: a type can be any name.
   $('types').replaceChildren(...rows('SELECT DISTINCT type FROM query.transaction ORDER BY 1').map(({ type }) => h('option', { value: type })));
   const { accountId, referenceId, type, currency, occurredFrom, occurredTo } = searched;
   try {
@@ -182,7 +166,6 @@ async function renderSearch() {
   $('next').disabled = !page.next;
 }
 
-/** Adds the accounts recorded since, and keeps what is selected. */
 function renderAccounts() {
   const ids = rows('SELECT DISTINCT account_id FROM query.transaction_entry ORDER BY 1').map((account) => account.account_id);
   const select = $('search').elements.accountId;
@@ -195,8 +178,6 @@ function render() {
   showStorage();
   renderSearch();
 }
-
-// Start
 
 if (await boot()) {
   renderAccounts();

@@ -11,7 +11,6 @@ if (await boot()) {
       // Its default asks validator.swagger.io.
       validatorUrl: null,
       tryItOutEnabled: true,
-      // No list of schemas: it would push the second API far down.
       defaultModelsExpandDepth: -1,
       requestInterceptor: (request) => {
         if (!request.loadSpec) request.userFetch = apiFetch;

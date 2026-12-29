@@ -7,7 +7,6 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Stands in for Spring Kafka: feeds query's own listeners from demo.event, one record at a time, at least once. */
 public final class EventConsumer {
 
     private final JdbcClient jdbc;
@@ -20,10 +19,6 @@ public final class EventConsumer {
                 "ledger.journal.balance", query.getBean(BalanceIngestion.class)::onBalanceChanged);
     }
 
-    /**
-     * Handles the topic's next record and returns whether there was one. The listener commits its writes before the
-     * offset is saved, on its own: a crash in between, or a failing listener, means the same record is read again.
-     */
     public boolean poll(String topic, boolean crash) {
         var next = jdbc.sql("""
                 SELECT e."offset", e.key, e.value

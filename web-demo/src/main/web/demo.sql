@@ -1,4 +1,3 @@
--- Demo only: stands in for Debezium and Kafka. Runs after both services' migrations.
 CREATE SCHEMA demo;
 
 CREATE TABLE demo.event (
@@ -9,16 +8,12 @@ CREATE TABLE demo.event (
     PRIMARY KEY (topic, "offset")
 );
 
--- As in Kafka, the offset of the next record to read.
 CREATE TABLE demo.consumer_offset (
     topic       text   PRIMARY KEY,
     next_offset bigint NOT NULL
 );
 INSERT INTO demo.consumer_offset VALUES ('ledger.journal.transaction', 0), ('ledger.journal.balance', 0);
 
--- One event per row state, field names are the column names, as the connector publishes them: JSON columns as text,
--- timestamps as RFC 3339 in UTC. The arguments are the key columns. Runs in the posting's transaction, so a
--- rolled back posting leaves no event and no gap in the offsets.
 CREATE FUNCTION demo.capture() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE

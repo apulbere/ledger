@@ -1,4 +1,3 @@
-// The header of both pages.
 import { idle, reset } from './runtime.js';
 
 const header = document.querySelector('header');

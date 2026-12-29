@@ -62,7 +62,6 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; text-decoration: none
 .app td { font-variant-numeric: tabular-nums; }
 .app td div { font-size: .8125rem; }
 
-/* The contracts' notes for developers. */
 #api .info .description { display: none; }
 
 .picture { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px; }
@@ -75,7 +74,6 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; text-decoration: none
 .bar.customer i { background: var(--accent); }
 @keyframes move { from { width: var(--before); } }
 .moves { color: var(--move); font-size: .875rem; font-weight: 600; text-align: right; }
-/* From each debit, down or up the side, to each credit. */
 .line { position: relative; margin-left: -8px; }
 .line::before { content: ''; position: absolute; right: 0; border-right: 2px solid var(--move); }
 .line.up::before { top: -1px; bottom: calc(50% - 1px); }

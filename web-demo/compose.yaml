@@ -1,12 +1,10 @@
 name: ledger-web-demo
 
 services:
-  # Compiles the demo into ./dist: docker compose run --rm build
   build:
     build:
       context: ..
       dockerfile: web-demo/Dockerfile
-    # The sources are part of the image: always take the current ones.
     pull_policy: build
     volumes:
       - gradle:/root/.gradle
