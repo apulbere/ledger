@@ -107,16 +107,9 @@ function java(operation, argument) {
 
 export const sql = (statement) => java('sql', statement);
 
-export async function write(statement) {
-  await idle();
-  const answer = sql(statement);
-  save();
-  return answer;
-}
-
 export const rows = (select) => JSON.parse(sql(`SELECT coalesce(json_agg(r), '[]') FROM (${select}) r`));
 
-export const consume = (topic, crash) => java('consume', JSON.stringify({ topic, crash })) === 'true';
+export const consume = (topic) => java('consume', topic) === 'true';
 
 export async function apiFetch(url, { method = 'GET', headers, body } = {}) {
   const { pathname, search } = new URL(url, location.origin);

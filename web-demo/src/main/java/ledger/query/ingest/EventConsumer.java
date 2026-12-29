@@ -19,7 +19,7 @@ public final class EventConsumer {
                 "ledger.journal.balance", query.getBean(BalanceIngestion.class)::onBalanceChanged);
     }
 
-    public boolean poll(String topic, boolean crash) {
+    public boolean poll(String topic) {
         var next = jdbc.sql("""
                 SELECT e."offset", e.key, e.value
                 FROM demo.event e JOIN demo.consumer_offset c ON c.topic = e.topic AND c.next_offset = e."offset"
@@ -34,12 +34,10 @@ public final class EventConsumer {
             return false;
         }
         listeners.get(topic).accept(next.get());
-        if (!crash) {
-            jdbc.sql("UPDATE demo.consumer_offset SET next_offset = :next WHERE topic = :topic")
-                    .param("next", next.get().offset() + 1)
-                    .param("topic", topic)
-                    .update();
-        }
+        jdbc.sql("UPDATE demo.consumer_offset SET next_offset = :next WHERE topic = :topic")
+                .param("next", next.get().offset() + 1)
+                .param("topic", topic)
+                .update();
         return true;
     }
 }

@@ -50,7 +50,7 @@ public final class Main {
             }
             return switch (operation) {
                 case "http" -> instance.http(JSON.readTree(argument));
-                case "consume" -> instance.consume(JSON.readTree(argument));
+                case "consume" -> Boolean.toString(instance.consumer.poll(argument));
                 case "sql" -> instance.sql(argument);
                 default -> throw new IllegalArgumentException(operation);
             };
@@ -70,10 +70,6 @@ public final class Main {
                 request.required("headers"), request.required("body").asString());
         return response.getStatus() + " " + Objects.requireNonNullElse(response.getContentType(), "text/plain") + "\n"
                 + new String(response.getContentAsByteArray(), StandardCharsets.UTF_8);
-    }
-
-    private String consume(JsonNode request) {
-        return Boolean.toString(consumer.poll(request.required("topic").asString(), request.required("crash").asBoolean()));
     }
 
     private String sql(String sql) throws SQLException {

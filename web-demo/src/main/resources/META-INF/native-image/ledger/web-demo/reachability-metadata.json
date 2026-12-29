@@ -3,8 +3,6 @@
     {"type": "org.apache.commons.logging.impl.Jdk14Logger", "allDeclaredConstructors": true, "allDeclaredMethods": true},
     {"type": "ledger.webdemo.PgliteSocketFactory$PgliteSocket", "unsafeAllocated": true},
     {"type": "sun.misc.Unsafe", "allDeclaredFields": true},
-    {"type": "org.springframework.http.converter.json.ProblemDetailJacksonMixin", "allDeclaredMethods": true},
-    {"type": "org.springframework.http.ProblemDetail", "allDeclaredConstructors": true, "allDeclaredMethods": true, "allDeclaredFields": true},
     {"type": "org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler", "allDeclaredConstructors": true, "allDeclaredMethods": true},
     {"type": "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping$HttpOptionsHandler", "allDeclaredConstructors": true, "allDeclaredMethods": true},
     {"type": "org.springframework.web.servlet.handler.AbstractHandlerMethodMapping$EmptyHandler", "allDeclaredConstructors": true, "allDeclaredMethods": true},

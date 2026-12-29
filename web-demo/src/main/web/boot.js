@@ -1,7 +1,7 @@
-import { consumer, drain } from './consumer.js';
+import { drain } from './consumer.js';
 import './header.js';
 import { seed } from './postings.js';
-import { apiFetch, save, sql, start, storage, supported, write } from './runtime.js';
+import { apiFetch, save, sql, start, storage, supported } from './runtime.js';
 
 export const showStorage = () => {
   document.getElementById('storage').textContent = storage.saved ? '' : `Your data is not saved: ${storage.reason}.`;
@@ -42,7 +42,6 @@ export async function boot() {
     throw error;
   }
   showStorage();
-  globalThis.ledgerDemo = { fetch: apiFetch, sql: write, consumer };
   status.hidden = true;
   return true;
 }

@@ -19,17 +19,22 @@ const test = base.extend({
     await page.goto('./');
     await started(page);
 
-    const sql = (statement) => page.evaluate((s) => globalThis.ledgerDemo.sql(s), statement);
+    const sql = (statement) => page.evaluate(async (s) => {
+      const { idle, save, sql: run } = await import(new URL('runtime.js', location.href));
+      await idle();
+      const answer = run(s);
+      save();
+      return answer;
+    }, statement);
     await use({
       page,
       sql,
       api: (url, init) => page.evaluate(async ([u, i]) => {
-        const response = await globalThis.ledgerDemo.fetch(u, i);
+        const { apiFetch } = await import(new URL('runtime.js', location.href));
+        const response = await apiFetch(u, i);
         return { status: response.status, body: await response.json() };
       }, [url, init]),
-      consumer: (state) => page.evaluate((s) => Object.assign(globalThis.ledgerDemo.consumer, s), state),
-      lag: async (topic = '%') => Number(await sql(`SELECT (SELECT count(*) FROM demo.event WHERE topic LIKE '${topic}')
-        - (SELECT sum(next_offset) FROM demo.consumer_offset WHERE topic LIKE '${topic}')`)),
+      lag: async () => Number(await sql('SELECT (SELECT count(*) FROM demo.event) - (SELECT sum(next_offset) FROM demo.consumer_offset)')),
       projections: () => sql(['transaction', 'account_transaction', 'transaction_entry', 'balance_version']
         .map((table) => `(SELECT md5(string_agg(t::text, '|' ORDER BY t::text)) FROM query.${table} t)`)
         .join(" || ' ' || ").replace(/^/, 'SELECT ')),
@@ -42,9 +47,6 @@ const test = base.extend({
     expect(elsewhere).toEqual([]);
   },
 });
-
-const POSTINGS = 'ledger.journal.transaction';
-const BALANCES = 'ledger.journal.balance';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
@@ -125,57 +127,28 @@ test('4. journal.transaction rejects updates and deletes', async ({ demo }) => {
   expect(await demo.journal()).toBe(before);
 });
 
-async function crash(demo) {
-  const { page } = demo;
-  await demo.consumer({ crashNext: true });
-  const { referenceId } = await post(page, 'Top-up');
-  await expect.poll(() => page.evaluate(() => globalThis.ledgerDemo.consumer.paused)).toBe(true);
-  return referenceId;
-}
-
-test('5. pausing the consumer makes the lag grow, resuming brings it to 0', async ({ demo }) => {
-  const { page } = demo;
-  await demo.consumer({ paused: true });
-  for (const lag of [1, 2, 3]) {
-    await post(page, 'Card hold');
-    await expect.poll(() => demo.lag(POSTINGS)).toBe(lag);
-    expect(await demo.lag(BALANCES)).toBe(lag);
-  }
-  await page.waitForTimeout(500);
-  expect(await demo.lag()).toBe(6);
-  await demo.consumer({ paused: false });
-  await expect.poll(demo.lag).toBe(0);
-});
-
-test('6. a crash before the offset is saved redelivers without double counting', async ({ demo }) => {
-  const { page } = demo;
+test('5. a redelivered event is not counted twice', async ({ demo }) => {
   const before = await demo.available();
-  const referenceId = await crash(demo);
-  expect((await demo.api(`/query/transactions?referenceId=${referenceId}`)).body.items).toHaveLength(1);
-  expect(await demo.lag(POSTINGS)).toBe(1);
-
-  await demo.consumer({ paused: false });
+  const { referenceId } = await post(demo.page, 'Top-up');
   await expect.poll(demo.lag).toBe(0);
+  const projections = await demo.projections();
+
+  await demo.sql('UPDATE demo.consumer_offset SET next_offset = next_offset - 1');
+  await expect.poll(demo.lag).toBe(0);
+  expect(await demo.projections()).toBe(projections);
   expect((await demo.api(`/query/transactions?referenceId=${referenceId}`)).body.items).toHaveLength(1);
-  expect(await demo.sql(`SELECT count(*) FROM query.transaction_entry e JOIN query.transaction t ON t.id = e.transaction_id
-    WHERE t.reference_id = '${referenceId}'`)).toBe('2');
   expect(await demo.available()).toBe(before + 5_730);
-  await expect(page.locator('#found tr').first()).toContainText(referenceId);
 });
 
-test('7. a replay from offset 0 rebuilds identical query tables', async ({ demo }) => {
+test('6. a replay from offset 0 rebuilds identical query tables', async ({ demo }) => {
   const before = await demo.projections();
-  await demo.consumer({ paused: true });
   await demo.sql(`TRUNCATE query.transaction, query.account_transaction, query.transaction_entry, query.balance_version;
     UPDATE demo.consumer_offset SET next_offset = 0`);
-  expect(await demo.sql('SELECT count(*) FROM query.transaction')).toBe('0');
-  expect(await demo.lag()).toBe(Number(await demo.sql('SELECT count(*) FROM demo.event')));
-  await demo.consumer({ paused: false });
   await expect.poll(demo.lag, { timeout: 15_000 }).toBe(0);
   expect(await demo.projections()).toBe(before);
 });
 
-test('8. debits equal credits per currency across all accounts', async ({ demo }) => {
+test('7. debits equal credits per currency across all accounts', async ({ demo }) => {
   await post(demo.page, 'Currency exchange');
   await expect.poll(demo.lag).toBe(0);
 
