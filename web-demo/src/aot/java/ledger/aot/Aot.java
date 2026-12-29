@@ -2,6 +2,8 @@ package ledger.aot;
 
 import java.nio.file.Path;
 import java.util.List;
+import ledger.journal.Journal;
+import ledger.webdemo.Query;
 import org.springframework.aot.generate.ClassNameGenerator;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.aot.ContextAotProcessor;
@@ -15,9 +17,9 @@ public final class Aot extends ContextAotProcessor {
                 .classOutput(output.resolve("classes")).groupId("ledger").artifactId(application.getSimpleName()).build());
     }
 
-    public static void main(String[] args) throws ClassNotFoundException {
-        for (String name : List.of("Journal", "Query")) {
-            new Aot(Class.forName("ledger.webdemo." + name), Path.of(args[0], name)).process();
+    public static void main(String[] args) {
+        for (Class<?> service : List.of(Journal.class, Query.class)) {
+            new Aot(service, Path.of(args[0], service.getSimpleName())).process();
         }
     }
 

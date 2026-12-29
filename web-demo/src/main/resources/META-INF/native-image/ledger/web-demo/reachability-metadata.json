@@ -18,7 +18,6 @@
     {"type": {"proxy": ["org.springframework.web.bind.annotation.ResponseStatus"]}}
   ],
   "resources": [
-    {"glob": "journal-jackson.properties"},
     {"bundle": "org.postgresql.translation.messages"},
     {"bundle": "jakarta.servlet.LocalStrings"},
     {"bundle": "jakarta.servlet.http.LocalStrings"}

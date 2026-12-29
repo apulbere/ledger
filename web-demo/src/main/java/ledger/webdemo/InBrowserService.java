@@ -15,12 +15,12 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-final class Service {
+final class InBrowserService {
 
     final GenericApplicationContext beans = new GenericApplicationContext();
     private final MockMvc mvc;
 
-    Service(Class<?> configuration) {
+    InBrowserService(Class<?> configuration) {
         AotApplicationContextInitializer.forInitializerClasses(
                 configuration.getName() + "__" + configuration.getSimpleName() + "ApplicationContextInitializer").initialize(beans);
         beans.refresh();

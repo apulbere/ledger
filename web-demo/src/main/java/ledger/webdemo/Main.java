@@ -1,17 +1,14 @@
 package ledger.webdemo;
 
 import java.nio.charset.StandardCharsets;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import ledger.journal.Journal;
 import ledger.query.ingest.EventConsumer;
 import org.graalvm.webimage.api.JS;
 import org.graalvm.webimage.api.JSString;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.converter.json.ProblemDetailJacksonMixin;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -22,17 +19,17 @@ public final class Main {
 
     private static Main instance;
 
-    static final JsonMapper JSON = JsonMapper.builder()
-            .addMixIn(ProblemDetail.class, ProblemDetailJacksonMixin.class)
-            .build();
-
-    private final Map<String, Service> services;
+    private final Map<String, InBrowserService> services;
     private final EventConsumer consumer;
+    private final JsonMapper json;
+    private final JdbcTemplate jdbc;
 
     private Main() {
-        Service query = new Service(Query.class);
-        services = Map.of("journal", new Service(Journal.class), "query", query);
+        InBrowserService query = new InBrowserService(Query.class);
+        services = Map.of("journal", new InBrowserService(Journal.class), "query", query);
         consumer = new EventConsumer(query.beans);
+        json = query.beans.getBean(JsonMapper.class);
+        jdbc = query.beans.getBean(JdbcTemplate.class);
     }
 
     @JS.Coerce
@@ -49,9 +46,9 @@ public final class Main {
                 instance = new Main();
             }
             return switch (operation) {
-                case "http" -> instance.http(JSON.readTree(argument));
+                case "http" -> instance.http(instance.json.readTree(argument));
                 case "consume" -> Boolean.toString(instance.consumer.poll(argument));
-                case "sql" -> instance.sql(argument);
+                case "sql" -> instance.jdbc.queryForObject(argument, String.class);
                 default -> throw new IllegalArgumentException(operation);
             };
         } catch (Throwable e) {
@@ -62,7 +59,7 @@ public final class Main {
     private String http(JsonNode request) {
         String uri = request.required("uri").asString();
         int end = uri.indexOf('/', 1);
-        Service service = end < 0 ? null : services.get(uri.substring(1, end));
+        InBrowserService service = end < 0 ? null : services.get(uri.substring(1, end));
         if (service == null) {
             return "404 text/plain\n";
         }
@@ -70,15 +67,5 @@ public final class Main {
                 request.required("headers"), request.required("body").asString());
         return response.getStatus() + " " + Objects.requireNonNullElse(response.getContentType(), "text/plain") + "\n"
                 + new String(response.getContentAsByteArray(), StandardCharsets.UTF_8);
-    }
-
-    private String sql(String sql) throws SQLException {
-        try (Statement statement = Database.DATA_SOURCE.getConnection().createStatement()) {
-            if (!statement.execute(sql)) {
-                return "";
-            }
-            ResultSet rows = statement.getResultSet();
-            return rows.next() ? rows.getString(1) : "";
-        }
     }
 }

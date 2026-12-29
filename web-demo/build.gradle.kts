@@ -29,7 +29,7 @@ dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:${libs.findVersion("spring-boot").get()}"))
     implementation("org.springframework.boot:spring-boot-autoconfigure")
     implementation("org.springframework.boot:spring-boot-jackson")
-    implementation("org.springframework:spring-jdbc")
+    implementation("org.springframework.boot:spring-boot-jdbc")
     implementation("org.springframework:spring-webmvc")
     implementation("org.springframework:spring-test")
     implementation("jakarta.servlet:jakarta.servlet-api")
@@ -92,7 +92,7 @@ val jacksonSettings = tasks.register("jacksonSettings") {
         val spring = Yaml().load<Map<String, Map<String, Any>>>(config.readText()).getValue("spring")
         val groups = spring.getValue("jackson") as Map<*, *>
         output.get().file("journal-jackson.properties").asFile.writeText(groups.entries.joinToString("") { (group, settings) ->
-            (settings as Map<*, *>).entries.joinToString("") { (name, value) -> "$group.$name=$value\n" }
+            (settings as Map<*, *>).entries.joinToString("") { (name, value) -> "spring.jackson.$group.$name=$value\n" }
         })
     }
 }

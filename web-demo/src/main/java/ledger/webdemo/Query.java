@@ -14,11 +14,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class Query {
 
     @Bean
-    public JsonMapper json() {
-        return Main.JSON;
-    }
-
-    @Bean
     public EventDecoder eventDecoder(JsonMapper json) {
         return new EventDecoder(json);
     }
