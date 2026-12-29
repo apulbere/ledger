@@ -10,7 +10,6 @@ import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.node.ObjectNode;
 
-// Nulls.FAIL marks a required field: Jackson rejects it as malformed when it is null or missing.
 public record PostingRequest(
         @JsonSetter(nulls = Nulls.FAIL) String type,
         String referenceId,

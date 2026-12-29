@@ -44,8 +44,7 @@ final class PostingValidator {
                 request.description(), request.metadata(), List.copyOf(entries));
     }
 
-    // A badly formed type and over-long strings are malformed requests, not domain errors. So are missing required
-    // fields, which PostingRequest rejects while it is parsed.
+    // A badly formed type and over-long strings are malformed requests, not domain errors.
     private static void checkShape(PostingRequest request) {
         if (!TYPE.matcher(request.type()).matches()) {
             throw PostingProblem.malformed("type must be 3 to 64 characters: an upper-case letter, "
