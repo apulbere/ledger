@@ -1,5 +1,6 @@
 package ledger.journal.posting;
 
+import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.InvalidNullException;
 
 /** Renders errors as RFC 9457 problem details carrying a machine-readable {@code code}. */
 @RestControllerAdvice
@@ -26,9 +28,11 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        String detail = ex.getMostSpecificCause() instanceof JacksonException jackson
-                ? jackson.getOriginalMessage()
-                : "Request body is not valid JSON";
+        String detail = switch (ex.getMostSpecificCause()) {
+            case InvalidNullException missing -> missingField(missing.getPath());
+            case JacksonException jackson -> jackson.getOriginalMessage();
+            default -> "Request body is not valid JSON";
+        };
         return ResponseEntity.badRequest().body(toProblemDetail(PostingProblem.malformed(detail)));
     }
 
@@ -40,6 +44,15 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
             return ResponseEntity.badRequest().body(toProblemDetail(PostingProblem.missingIdempotencyKey()));
         }
         return super.handleServletRequestBindingException(ex, headers, status, request);
+    }
+
+    private static String missingField(List<JacksonException.Reference> path) {
+        String field = path.getLast().getPropertyName();
+        if (path.size() == 1) {
+            return field + " is required";
+        }
+        String entry = "entry " + (path.get(1).getIndex() + 1);
+        return field == null ? entry + " is null" : entry + ": " + field + " is required";
     }
 
     private static ProblemDetail toProblemDetail(PostingProblem problem) {

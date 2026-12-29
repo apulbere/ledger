@@ -110,9 +110,17 @@ class PostingWebTest {
         expectMalformed(VALID.replaceFirst(Pattern.quote(valid), wrongType));
     }
 
-    @Test
-    void missingDirectionIsMalformed() throws Exception {
-        expectMalformed(VALID.replace("\"direction\": \"DEBIT\", ", ""));
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            type is required               | '"type": "CARD_CLEARING", '
+            entry 2: accountId is required | '"accountId": "int_SETTLEMENT_VISA", '
+            entry 1: direction is required | '"direction": "DEBIT", '
+            entry 1: amount is required    | '"amount": 5000, '
+            entry 1: currency is required  | ', "currency": "EUR"'
+            """)
+    void missingOrNullRequiredFieldIsMalformed(String detail, String field) throws Exception {
+        expectMalformed(VALID.replaceFirst(Pattern.quote(field), ""), detail);
+        expectMalformed(VALID.replaceFirst(Pattern.quote(field), field.replaceFirst(": [^,]+", ": null")), detail);
     }
 
     @Test
@@ -132,12 +140,12 @@ class PostingWebTest {
 
     @Test
     void missingEntriesIsMalformed() throws Exception {
-        expectMalformed("{\"type\": \"CARD_CLEARING\", \"referenceId\": \"auth-1\"}");
+        expectMalformed("{\"type\": \"CARD_CLEARING\", \"referenceId\": \"auth-1\"}", "entries is required");
     }
 
     @Test
     void nullEntryIsMalformed() throws Exception {
-        expectMalformed(VALID.replace("\"entries\": [", "\"entries\": [null, "));
+        expectMalformed(VALID.replace("\"entries\": [", "\"entries\": [null, "), "entry 1 is null");
     }
 
     @Test
@@ -218,8 +226,12 @@ class PostingWebTest {
                 .andDo(OpenApiContract.conforms());
     }
 
-    private void expectMalformed(String body) throws Exception {
-        send("key-1", body)
+    private void expectMalformed(String body, String detail) throws Exception {
+        expectMalformed(body).andExpect(jsonPath("$.detail").value(detail));
+    }
+
+    private ResultActions expectMalformed(String body) throws Exception {
+        return send("key-1", body)
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));

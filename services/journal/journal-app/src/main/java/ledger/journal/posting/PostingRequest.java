@@ -1,5 +1,7 @@
 package ledger.journal.posting;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.time.OffsetDateTime;
 import java.util.List;
 import tools.jackson.core.JsonParser;
@@ -9,20 +11,20 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.node.ObjectNode;
 
 public record PostingRequest(
-        String type,
+        @JsonSetter(nulls = Nulls.FAIL) String type,
         String referenceId,
         OffsetDateTime occurredAt,
         String description,
         ObjectNode metadata,
-        List<EntryRequest> entries) {
+        @JsonSetter(nulls = Nulls.FAIL, contentNulls = Nulls.FAIL) List<EntryRequest> entries) {
 
     // bucket is a string so an unknown value is a domain error (INVALID_BUCKET), not a parse error.
     public record EntryRequest(
-            String accountId,
+            @JsonSetter(nulls = Nulls.FAIL) String accountId,
             @JsonDeserialize(using = OmittedNotNull.class) String bucket,
-            Direction direction,
-            Long amount,
-            String currency) {
+            @JsonSetter(nulls = Nulls.FAIL) Direction direction,
+            @JsonSetter(nulls = Nulls.FAIL) Long amount,
+            @JsonSetter(nulls = Nulls.FAIL) String currency) {
     }
 
     /**
