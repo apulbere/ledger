@@ -1,0 +1,48 @@
+name: ledger-web-demo
+
+services:
+  build:
+    build:
+      context: ..
+      dockerfile: web-demo/Dockerfile
+    pull_policy: build
+    volumes:
+      - gradle:/root/.gradle
+      - build:/work/web-demo/build
+      - .:/host
+
+  serve:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "8095:80"
+    volumes:
+      - ./dist:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 1s
+      retries: 20
+
+  test:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    # Shares serve's network, so the page is on localhost: a secure context, as on GitHub Pages.
+    network_mode: "service:serve"
+    depends_on:
+      serve:
+        condition: service_healthy
+    init: true
+    shm_size: 1gb
+    working_dir: /tests
+    volumes:
+      - ./package.json:/tests/package.json:ro
+      - ./package-lock.json:/tests/package-lock.json:ro
+      - ./playwright.config.js:/tests/playwright.config.js:ro
+      - ./tests:/tests/tests:ro
+      - node_modules:/tests/node_modules
+      - npm:/root/.npm
+    command: sh -c "npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npx playwright test"
+
+volumes:
+  gradle:
+  npm:
+  build:
+  node_modules:

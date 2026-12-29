@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light;
+  --ink: #1c2430;
+  --muted: #5b6676;
+  --line: #dde2e9;
+  --page: #f5f7f9;
+  --accent: #0f5f8c;
+  --good: #1b6e3c;
+  --good-soft: #e3f3e8;
+  --bad: #a32626;
+  --bad-soft: #fbe6e6;
+  --move: #c2410c;
+}
+
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+
+.app { max-width: 1200px; margin: 0 auto; padding: 24px 16px 0; }
+.app h1 { font-size: 1.75rem; line-height: 1.2; margin: 0; }
+.app h2 { font-size: 1.25rem; margin: 0 0 16px; }
+.app h3 { font-size: 1rem; margin: 0 0 8px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+header p { flex-basis: 100%; }
+.app nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+nav a { color: var(--accent); }
+nav a[aria-current] { color: var(--ink); font-weight: 600; text-decoration: none; }
+.app p { margin: 0 0 12px; max-width: 75ch; }
+
+#boot { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+#boot.failed { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+
+.app section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin: 0 0 20px; }
+
+.app label { display: grid; gap: 4px; font-size: .875rem; color: var(--muted); }
+.app input, .app select, .app textarea { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid #b9c1cc; border-radius: 6px; background: #fff; min-width: 0; width: 100%; box-sizing: border-box; }
+.app textarea, .app pre { font: .8125rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.app input, .app select { height: 42px; }
+.app textarea { resize: vertical; }
+.app button { font: inherit; padding: 8px 14px; min-height: 42px; border: 1px solid #b9c1cc; border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+.app button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.app button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.app button.primary:hover { background: #0b4a6e; color: #fff; }
+.app button:disabled { opacity: .5; cursor: default; }
+.app :focus-visible { outline: 3px solid #7db7d8; outline-offset: 1px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; align-items: end; margin: 0 0 16px; }
+
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 24px; }
+#post { display: grid; gap: 12px; align-content: start; }
+#post .buttons { margin: 0; }
+.answer { min-width: 0; }
+.app pre { margin: 0 0 16px; padding: 12px; background: var(--page); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+
+.badge { display: inline-block; padding: 1px 10px; border-radius: 99px; font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge.good { background: var(--good-soft); color: var(--good); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+
+.scroll { overflow-x: auto; margin-bottom: 12px; }
+.app table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.app th, .app td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.app th { font-size: .8125rem; color: var(--muted); font-weight: 600; }
+.app td { font-variant-numeric: tabular-nums; }
+.app td div { font-size: .8125rem; }
+
+#api .info .description { display: none; }
+
+.picture { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px; }
+.account { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 8.5rem 28px; column-gap: 16px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.account > :not(.line) { padding: 12px 0; align-self: center; }
+.account strong, .account small { display: block; overflow-wrap: anywhere; }
+.account small, .account s, #steps small { color: var(--muted); font-size: .8125rem; }
+.bar { height: 22px; margin-bottom: 2px; background: #e9edf2; border-radius: 0 4px 4px 0; overflow: hidden; }
+.bar i { display: block; height: 100%; width: var(--after); background: #7d8a9b; border-radius: 0 4px 4px 0; animation: move .8s ease-in-out; }
+.bar.customer i { background: var(--accent); }
+@keyframes move { from { width: var(--before); } }
+.moves { color: var(--move); font-size: .875rem; font-weight: 600; text-align: right; }
+.line { position: relative; margin-left: -8px; }
+.line::before { content: ''; position: absolute; right: 0; border-right: 2px solid var(--move); }
+.line.up::before { top: -1px; bottom: calc(50% - 1px); }
+.line.down::before { top: calc(50% - 1px); bottom: 0; }
+.line.up.down::before { top: -1px; bottom: 0; }
+.line i { position: absolute; top: calc(50% - 1px); left: 0; right: 0; border-top: 2px solid var(--move); }
+.line i.credit::before { content: ''; position: absolute; left: 0; top: -7px; border: 6px solid transparent; border-left: 0; border-right: 9px solid var(--move); }
+#steps { list-style: none; margin: 0; padding: 0; }
+#steps button { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: baseline; width: 100%; padding: 10px 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; text-align: left; }
+#steps [aria-current] { background: var(--ink); color: #fff; font-weight: 600; }
+#steps [aria-current] small { color: #cfd6df; }
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none; } }
+@media (max-width: 900px) { .picture { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+@media (max-width: 600px) {
+  .account { grid-template-columns: minmax(0, 1fr) 7.5rem 20px; column-gap: 10px; }
+  .account > :nth-child(1) { padding-bottom: 4px; }
+  .account > :nth-child(2) { grid-area: 2 / 1; padding-top: 0; }
+  .account > :nth-child(3) { grid-area: 1 / 2 / 3; }
+  .account > :nth-child(4) { grid-area: 1 / 3 / 3; }
+}

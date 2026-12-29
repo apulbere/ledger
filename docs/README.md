@@ -18,3 +18,4 @@ Living docs: they describe the **current** system, not plans or history.
 - [query: ingestion](../services/query/docs/ingestion.md): sequence diagram from the Kafka topics to the projections.
 - [query: transaction search](../services/query/docs/transaction-search.md): sequence diagram of the search read path.
 - [query: account totals](../services/query/docs/account-totals.md): sequence diagram of the totals read path.
+- [web-demo](../web-demo/README.md): browser-only demo of both services: build, serve, test.

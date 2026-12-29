@@ -59,7 +59,7 @@ class PostingRepository {
      */
     @Transactional
     RecordedPosting record(String idempotencyKey, ValidatedPosting posting) {
-        UUID id = UUID.ofEpochMillis(System.currentTimeMillis());
+        UUID id = UuidGenerator.generate();
         List<BalanceVersion> versions = upsertBalances(id, BalanceDelta.of(posting.entries()));
         try {
             return jdbcClient.sql(INSERT_TRANSACTION)

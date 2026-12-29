@@ -1,6 +1,6 @@
 # Containers
 
-Deployment: [docker-compose.yml](../../docker-compose.yml). Components: [journal](../../services/journal/docs/data-model.md), [journal change events](../../services/journal/docs/change-events.md), [query](../../services/query/docs/data-model.md), [query ingestion](../../services/query/docs/ingestion.md).
+Deployment: [docker-compose.yml](../../docker-compose.yml). Components: [journal](../../services/journal/docs/data-model.md), [journal change events](../../services/journal/docs/change-events.md), [query](../../services/query/docs/data-model.md), [query ingestion](../../services/query/docs/ingestion.md). Browser-only demo of the same code: [web-demo](../../web-demo/README.md).
 
 ```mermaid
 flowchart LR
